@@ -1,0 +1,91 @@
+{% extends "_base.html" %}
+{% block title %}Create Admin Account{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-danger text-white text-center">
+                <h3><i class="fas fa-user-shield"></i> Create First Admin Account (HoD)</h3>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="adminRegisterForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label><i class="fas fa-user"></i> Username</label>
+                                <input type="text" name="username" class="form-control" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label><i class="fas fa-id-card"></i> Full Name</label>
+                                <input type="text" name="full_name" class="form-control" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label><i class="fas fa-envelope"></i> Email</label>
+                                <input type="email" name="email" class="form-control" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label><i class="fas fa-key"></i> Password</label>
+                                <input type="password" name="password" class="form-control" required>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-group text-center">
+                                <label><i class="fas fa-camera"></i> Capture Your Face</label>
+                                <video id="video" autoplay playsinline style="width: 100%; border-radius: 10px;"></video>
+                                <button type="button" id="captureBtn" class="btn btn-primary btn-sm mt-2">
+                                    <i class="fas fa-camera"></i> Capture Face
+                                </button>
+                                <canvas id="canvas" style="display: none;"></canvas>
+                                <div id="preview" class="mt-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" name="face_image_data" id="faceImageData">
+                    
+                    <button type="submit" class="btn btn-danger btn-block btn-lg">
+                        <i class="fas fa-user-plus"></i> Create Admin Account
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let video = document.getElementById('video');
+    let canvas = document.getElementById('canvas');
+    let stream = null;
+
+    async function startWebcam() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+            video.srcObject = stream;
+        } catch (err) {
+            alert('Cannot access webcam');
+        }
+    }
+
+    document.getElementById('captureBtn').addEventListener('click', function() {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        const imageData = canvas.toDataURL('image/jpeg');
+        
+        document.getElementById('faceImageData').value = imageData;
+        document.getElementById('preview').innerHTML = `
+            <img src="${imageData}" style="width: 100%; border-radius: 10px;" alt="Captured">
+            <p class="text-success mt-2">✅ Face captured!</p>
+        `;
+    });
+
+    startWebcam();
+</script>
+{% endblock %}

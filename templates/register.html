@@ -1,0 +1,50 @@
+{% extends "_base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white text-center">
+                <h2><i class="fas fa-user-plus"></i> Register New User</h2>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <video id="video-feed" width="100%" height="300" autoplay playsinline></video>
+                    <canvas id="canvas" style="display: none;"></canvas>
+                    <div class="mt-3">
+                        <button type="button" id="capture-face-btn" class="btn btn-info btn-lg">
+                            <i class="fas fa-camera"></i> Capture Face Image
+                        </button>
+                        <p id="capture-status" class="mt-2 text-muted"></p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ url_for('register') }}" id="register-form">
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> Username</label>
+                        <input type="text" class="form-control" name="username" placeholder="Enter username" required>
+                        <small class="form-text text-muted">First user named "admin" gets admin privileges</small>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-id-card"></i> Full Name</label>
+                        <input type="text" class="form-control" name="full_name" placeholder="Enter full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-lock"></i> Password</label>
+                        <input type="password" class="form-control" name="password" placeholder="Enter password" required>
+                    </div>
+                    <input type="hidden" name="face_image_data" id="face-image-data">
+                    <button type="submit" id="submit-btn" class="btn btn-primary btn-block btn-lg" disabled>
+                        <i class="fas fa-check"></i> Complete Registration
+                    </button>
+                </form>
+                
+                <div class="text-center mt-3">
+                    <p>Already have an account? <a href="{{ url_for('login') }}">Login here</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

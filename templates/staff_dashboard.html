@@ -1,0 +1,120 @@
+{% extends "_base.html" %}
+{% block title %}My Dashboard{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h2><i class="fas fa-user"></i> Welcome, {{ current_user.full_name }}!</h2>
+        <p class="text-white">{{ current_month }}</p>
+    </div>
+</div>
+
+<!-- Today's Overall Stats -->
+<div class="card mb-4">
+    <div class="card-header bg-info text-white">
+        <h4><i class="fas fa-users"></i> Today's Overall Attendance</h4>
+    </div>
+    <div class="card-body">
+        <div class="row text-center">
+            <div class="col-md-4">
+                <h2 class="text-primary">{{ overall_today.checked_in }}</h2>
+                <p>Checked In</p>
+            </div>
+            <div class="col-md-4">
+                <h2 class="text-secondary">{{ overall_today.total }}</h2>
+                <p>Total Staff</p>
+            </div>
+            <div class="col-md-4">
+                <h2 class="text-success">{{ overall_today.percentage }}%</h2>
+                <p>Attendance Rate</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Personal Stats -->
+<div class="row">
+    <div class="col-md-4">
+        <div class="stat-card text-center">
+            <h5>Days Present</h5>
+            <h2>{{ personal_stats.days_present }}</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card text-center">
+            <h5>Total Working Days</h5>
+            <h2>{{ personal_stats.total_working_days }}</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card text-center">
+            <h5>Attendance %</h5>
+            <h2>{{ personal_stats.percentage }}%</h2>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Records -->
+<div class="card mt-4">
+    <div class="card-header bg-primary text-white">
+        <h4><i class="fas fa-history"></i> My Recent Attendance</h4>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="thead-dark">
+                    <tr>
+                        <th>Date</th>
+                        <th>Check In</th>
+                        <th>Check Out</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in personal_stats.records %}
+                    <tr>
+                        <td>{{ record.date.strftime('%B %d, %Y') }}</td>
+                        <td>
+                            {% if record.check_in_time %}
+                                {{ record.check_in_time.strftime('%I:%M %p') }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if record.check_out_time %}
+                                {{ record.check_out_time.strftime('%I:%M %p') }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if record.attendance_type == 'full_day' %}
+                                <span class="badge badge-success">Full Day</span>
+                            {% elif record.attendance_type == 'half_day' %}
+                                <span class="badge badge-warning">Half Day</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if record.check_in_status == 'late' or record.check_out_status == 'early' %}
+                                <span class="badge badge-warning">
+                                    {% if record.check_in_status == 'late' %}Late{% endif %}
+                                    {% if record.check_out_status == 'early' %}Early Exit{% endif %}
+                                </span>
+                            {% else %}
+                                <span class="badge badge-success">On Time</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">No attendance records yet</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

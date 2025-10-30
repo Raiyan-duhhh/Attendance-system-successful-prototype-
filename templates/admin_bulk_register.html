@@ -1,0 +1,111 @@
+{% extends "_base.html" %}
+{% block title %}Bulk Upload Staff{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h3><i class="fas fa-upload"></i> Bulk Upload Staff Members</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5><i class="fas fa-file-excel"></i> Upload Excel/CSV File</h5>
+                        <form method="POST" enctype="multipart/form-data">
+                            <div class="form-group">
+                                <label>Select File</label>
+                                <input type="file" name="file" class="form-control-file" accept=".xlsx,.xls,.csv" required>
+                                <small class="form-text text-muted">Accepts .xlsx, .xls, or .csv files</small>
+                            </div>
+                            
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle"></i> 
+                                <strong>Important:</strong> All staff will receive the default password: <code>Welcome@2025</code>
+                                <br>They must login and set up their face before accessing the system.
+                            </div>
+                            
+                            <button type="submit" class="btn btn-info btn-block btn-lg">
+                                <i class="fas fa-upload"></i> Upload & Register
+                            </button>
+                            
+                            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary btn-block mt-2">
+                                <i class="fas fa-arrow-left"></i> Back to Dashboard
+                            </a>
+                        </form>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h5><i class="fas fa-info-circle"></i> File Format Instructions</h5>
+                        
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <p><strong>Your Excel/CSV must have these columns:</strong></p>
+                                <table class="table table-sm table-bordered">
+                                    <thead class="thead-dark">
+                                        <tr>
+                                            <th>Full Name</th>
+                                            <th>Username</th>
+                                            <th>Email</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>John Doe</td>
+                                            <td>john2025</td>
+                                            <td>john@college.edu</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Jane Smith</td>
+                                            <td>jane2025</td>
+                                            <td>jane@college.edu</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-success mt-3">
+                            <h6><i class="fas fa-download"></i> Download Sample Template</h6>
+                            <a href="#" onclick="downloadTemplate()" class="btn btn-sm btn-success">
+                                <i class="fas fa-file-excel"></i> Download Template.xlsx
+                            </a>
+                        </div>
+                        
+                        <div class="card mt-3">
+                            <div class="card-header bg-dark text-white">
+                                <strong>Process Flow</strong>
+                            </div>
+                            <div class="card-body">
+                                <ol class="mb-0">
+                                    <li>Upload Excel file with staff details</li>
+                                    <li>System creates accounts with default password</li>
+                                    <li>Share credentials with staff members</li>
+                                    <li>Staff login and set up Face ID</li>
+                                    <li>Staff can mark attendance using face</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function downloadTemplate() {
+    // Create CSV template
+    const csvContent = "Full Name,Username,Email\nJohn Doe,john2025,john@college.edu\nJane Smith,jane2025,jane@college.edu";
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'staff_template.csv';
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}
