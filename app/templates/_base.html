@@ -438,7 +438,7 @@
     <!-- Navbar with College Logo -->
     <nav class="navbar navbar-expand-lg navbar-light">
         <div class="container">
-            <a class="navbar-brand d-flex align-items-center" href="{{ url_for('index') }}">
+            <a class="navbar-brand d-flex align-items-center" href="{{ url_for('main.index') }}">
                 <!-- Temporary BITS Logo -->
                 <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #D32F2F 0%, #B71C1C 100%); 
                      color: white; display: flex; align-items: center; justify-content: center; 
@@ -455,68 +455,18 @@
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ml-auto">
-                    {% if current_user.is_authenticated %}
-                        {% if current_user.role == 'admin' %}
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('admin_dashboard') }}">
-                                    <i class="fas fa-tachometer-alt"></i> Dashboard
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('admin_register_staff') }}">
-                                    <i class="fas fa-user-plus"></i> Add Staff
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('admin_bulk_register') }}">
-                                    <i class="fas fa-upload"></i> Upload
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('manage_working_days') }}">
-                                    <i class="fas fa-calendar-alt"></i> Calendar
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('export_csv') }}">
-                                    <i class="fas fa-file-download"></i> Export
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link logout-btn" href="{{ url_for('admin_logout') }}">
-                                    <i class="fas fa-sign-out-alt"></i> Logout
-                                </a>
-                            </li>
-                        {% else %}
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('staff_dashboard') }}">
-                                    <i class="fas fa-chart-line"></i> Dashboard
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link logout-btn" href="{{ url_for('staff_logout') }}">
-                                    <i class="fas fa-sign-out-alt"></i> Logout
-                                </a>
-                            </li>
-                        {% endif %}
-                    {% else %}
-                        <li class="nav-item">
-                            <a class="nav-link active" href="{{ url_for('index') }}">
-                                <i class="fas fa-home"></i> Home
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('staff_login') }}">
-                                <i class="fas fa-user"></i> Staff Login
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('admin_login') }}">
-                                <i class="fas fa-user-shield"></i> Admin
-                            </a>
-                        </li>
-                    {% endif %}
+                <ul class="navbar-nav ms-auto">
+                    <!-- Clean simple navbar for Prototype -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin.dashboard') }}">
+                            <i class="fas fa-tachometer-alt"></i> Admin Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('attendance.kiosk') }}">
+                            <i class="fas fa-camera"></i> Kiosk Mode
+                        </a>
+                    </li>
                 </ul>
             </div>
         </div>

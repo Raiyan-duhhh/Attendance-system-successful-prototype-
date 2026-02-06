@@ -19,11 +19,17 @@
                             
                             <div id="instructions" class="alert alert-info mt-3">
                                 <h5><i class="fas fa-info-circle"></i> Step 1 of 5</h5>
-                                <p class="mb-0">Look straight at the camera and click "Capture"</p>
+                                <p class="mb-0" id="step-desc">Look straight at the camera</p>
                             </div>
                             
-                            <button type="button" id="captureBtn" class="btn btn-primary btn-block btn-lg mt-3">
-                                <i class="fas fa-camera"></i> Capture Face
+                            <!-- Real-time Feedback -->
+                            <div id="feedback-alert" class="alert alert-secondary text-center fw-bold transition-all">
+                                <i class="fas fa-spinner fa-spin"></i> Initializing Camera...
+                            </div>
+                            
+                            <!-- Manual fallback (hidden by default) -->
+                            <button type="button" id="captureBtn" class="btn btn-primary btn-block btn-lg mt-3 d-none">
+                                <i class="fas fa-camera"></i> Manual Capture
                             </button>
                         </div>
                         
@@ -80,14 +86,18 @@
     let stream = null;
     let capturedImages = [];
     let currentStep = 0;
+    let isChecking = false;
     
     const instructions = [
         "Look straight at the camera",
-        "Turn your face slightly to the left",
-        "Turn your face slightly to the right",
-        "Tilt your head slightly up",
-        "Tilt your head slightly down"
+        "Turn your face slightly to the LEFT",
+        "Turn your face slightly to the RIGHT",
+        "Tilt your head slightly UP",
+        "Tilt your head slightly DOWN"
     ];
+
+    // Map steps to expected poses (used by backend)
+    const poseTargets = ["center", "left", "right", "center", "center"];
 
     async function startWebcam() {
         try {
@@ -103,24 +113,17 @@
 
     function updateInstructions() {
         if (currentStep < instructions.length) {
-            document.getElementById('instructions').innerHTML = `
-                <h5><i class="fas fa-info-circle"></i> Step ${currentStep + 1} of 5</h5>
-                <p class="mb-0">${instructions[currentStep]}</p>
-            `;
+            // Update Step Header
+            const stepDiv = document.querySelector('#instructions h5');
+            const stepDesc = document.getElementById('step-desc');
+            if(stepDiv) stepDiv.innerHTML = `<i class="fas fa-info-circle"></i> Step ${currentStep + 1} of 5`;
+            if(stepDesc) stepDesc.textContent = instructions[currentStep];
         }
     }
 
-    document.getElementById('captureBtn').addEventListener('click', function() {
-        if (capturedImages.length >= 5) {
-            alert('All 5 images captured!');
-            return;
-        }
-        
-        // Capture image
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        canvas.getContext('2d').drawImage(video, 0, 0);
-        const imageData = canvas.toDataURL('image/jpeg', 0.8);
+    // Capture Logic (Reused)
+    function captureFrame(imageData) {
+        if (capturedImages.length >= 5) return;
         
         capturedImages.push(imageData);
         
@@ -148,17 +151,80 @@
         
         if (currentStep >= 5) {
             document.getElementById('submitBtn').disabled = false;
-            document.getElementById('captureBtn').disabled = true;
+            // document.getElementById('captureBtn').disabled = true; // captured via auto
             document.getElementById('instructions').innerHTML = `
                 <h5 class="text-success"><i class="fas fa-check-circle"></i> All Done!</h5>
                 <p class="mb-0">Click "Complete Setup" to finish</p>
             `;
+            document.getElementById('feedback-alert').className = "alert alert-success text-center";
+            document.getElementById('feedback-alert').innerHTML = "Setup Complete!";
         } else {
             updateInstructions();
         }
-    });
+    }
+
+    // Auto Capture Loop
+    async function checkAutoCapture() {
+        if (currentStep >= 5 || isChecking) return;
+        
+        isChecking = true;
+        const feedback = document.getElementById('feedback-alert');
+        
+        // 1. Grab Frame
+        if (video.readyState !== 4) { 
+            console.log("Video not ready");
+            isChecking = false; 
+            return; 
+        } // Wait for video
+        
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        const dataURL = canvas.toDataURL('image/jpeg', 0.7);
+
+        // 2. Check Quality
+        try {
+            const res = await fetch('/check-face-pose', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ 
+                    image: dataURL,
+                    pose: poseTargets[currentStep]
+                })
+            });
+            const data = await res.json();
+            console.log("Pose Check:", data); // Debugging
+
+            if (data.status === 'success') {
+                feedback.className = "alert alert-success text-center fw-bold";
+                feedback.innerHTML = `<i class="fas fa-check"></i> ${data.message || 'Perfect!'}`;
+                
+                // Snap!
+                captureFrame(dataURL);
+                
+                // Wait a bit before starting next check (UX pause)
+                if (currentStep < 5) {
+                    await new Promise(r => setTimeout(r, 1500));
+                    feedback.className = "alert alert-info text-center";
+                    feedback.innerHTML = '<i class="fas fa-eye"></i> Looking for face...';
+                }
+                
+            } else {
+                feedback.className = "alert alert-warning text-center fw-bold";
+                feedback.innerHTML = `<i class="fas fa-comment"></i> ${data.message}`;
+            }
+            
+        } catch (e) {
+            console.error(e);
+        } finally {
+            isChecking = false;
+        }
+    }
 
     startWebcam();
     updateInstructions();
+    
+    // Run loop
+    setInterval(checkAutoCapture, 800);
 </script>
 {% endblock %}

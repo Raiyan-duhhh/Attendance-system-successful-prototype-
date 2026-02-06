@@ -1,0 +1,185 @@
+{% extends "_base.html" %}
+
+{% block extra_css %}
+<style>
+    .hero-section {
+        min-height: calc(100vh - 200px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        width: 600px;
+        height: 600px;
+        background: radial-gradient(circle, rgba(102, 126, 234, 0.15) 0%, transparent 70%);
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        animation: pulse-bg 4s ease-in-out infinite;
+    }
+    
+    @keyframes pulse-bg {
+        0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+        50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.8; }
+    }
+    
+    .hero-title {
+        font-size: 3.5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #ffffff 0%, #00e5ff 50%, #667eea 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 20px;
+        position: relative;
+        z-index: 1;
+    }
+    
+    .hero-subtitle {
+        color: rgba(255,255,255,0.6);
+        font-size: 1.25rem;
+        font-weight: 400;
+        margin-bottom: 50px;
+        position: relative;
+        z-index: 1;
+    }
+    
+    .mode-cards {
+        display: flex;
+        gap: 30px;
+        flex-wrap: wrap;
+        justify-content: center;
+        position: relative;
+        z-index: 1;
+    }
+    
+    .mode-card {
+        background: linear-gradient(145deg, rgba(30,30,47,0.9) 0%, rgba(40,40,60,0.9) 100%);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 20px;
+        padding: 50px 40px;
+        text-align: center;
+        text-decoration: none;
+        color: white;
+        min-width: 280px;
+        transition: all 0.4s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .mode-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--accent), var(--primary));
+        transform: scaleX(0);
+        transition: transform 0.4s ease;
+    }
+    
+    .mode-card:hover::before {
+        transform: scaleX(1);
+    }
+    
+    .mode-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+        text-decoration: none;
+        color: white;
+    }
+    
+    .mode-card.kiosk-card:hover {
+        border-color: #00e5ff;
+        box-shadow: 0 30px 60px rgba(0,229,255,0.2);
+    }
+    
+    .mode-card.admin-card:hover {
+        border-color: #667eea;
+        box-shadow: 0 30px 60px rgba(102,126,234,0.2);
+    }
+    
+    .mode-icon {
+        font-size: 4rem;
+        margin-bottom: 25px;
+        display: block;
+    }
+    
+    .kiosk-card .mode-icon {
+        color: #00e5ff;
+    }
+    
+    .admin-card .mode-icon {
+        color: #667eea;
+    }
+    
+    .mode-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+    
+    .mode-desc {
+        color: rgba(255,255,255,0.5);
+        font-size: 0.9rem;
+    }
+    
+    .version-badge {
+        margin-top: 60px;
+        padding: 10px 25px;
+        background: rgba(255,255,255,0.05);
+        border-radius: 20px;
+        border: 1px solid rgba(255,255,255,0.1);
+        color: rgba(255,255,255,0.4);
+        font-size: 0.85rem;
+        position: relative;
+        z-index: 1;
+    }
+    
+    @media (max-width: 768px) {
+        .hero-title {
+            font-size: 2rem;
+        }
+        
+        .mode-cards {
+            flex-direction: column;
+        }
+        
+        .mode-card {
+            min-width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <h1 class="hero-title">Face Recognition System</h1>
+    <p class="hero-subtitle">Smart Attendance Management for BITS Narsampet</p>
+    
+    <div class="mode-cards">
+        <a href="{{ url_for('attendance.kiosk') }}" class="mode-card kiosk-card">
+            <i class="fas fa-camera mode-icon"></i>
+            <div class="mode-title">Kiosk Mode</div>
+            <div class="mode-desc">Launch face recognition attendance</div>
+        </a>
+        
+        <a href="{{ url_for('admin.dashboard') }}" class="mode-card admin-card">
+            <i class="fas fa-shield-halved mode-icon"></i>
+            <div class="mode-title">Admin Dashboard</div>
+            <div class="mode-desc">Manage staff and view reports</div>
+        </a>
+    </div>
+    
+    <div class="version-badge">
+        <i class="fas fa-code-branch mr-2"></i> System Version 2.1 • AI-Powered
+    </div>
+</div>
+{% endblock %}

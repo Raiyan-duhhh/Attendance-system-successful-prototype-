@@ -1,0 +1,141 @@
+{% extends "_base.html" %}
+{% block title %}Manage Staff{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <h2><i class="fas fa-users"></i> Manage Staff Members</h2>
+            <p class="text-muted">View, edit, or deactivate staff accounts</p>
+        </div>
+    </div>
+
+    <!-- Staff List -->
+    <div class="card mt-4">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <h4><i class="fas fa-list"></i> All Staff Members</h4>
+            <div>
+                <a href="{{ url_for('admin_register_staff') }}" class="btn btn-success">
+                    <i class="fas fa-user-plus"></i> Add New Staff
+                </a>
+                <a href="{{ url_for('admin_bulk_register') }}" class="btn btn-primary">
+                    <i class="fas fa-file-excel"></i> Bulk Upload
+                </a>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="thead-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>Profile</th>
+                            <th>Full Name</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Status</th>
+                            <th>Registered</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for staff in staff_list %}
+                        <tr {% if not staff.is_active %}class="table-secondary"{% endif %}>
+                            <td>{{ loop.index }}</td>
+                            <td>
+                                {% if staff.profile_picture %}
+                                    <img src="{{ staff.profile_picture }}" alt="{{ staff.full_name }}" 
+                                         style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+                                {% else %}
+                                    <i class="fas fa-user-circle fa-2x text-muted"></i>
+                                {% endif %}
+                            </td>
+                            <td><strong>{{ staff.full_name }}</strong></td>
+                            <td>{{ staff.username }}</td>
+                            <td>{{ staff.email or 'N/A' }}</td>
+                            <td>
+                                {% if staff.is_active %}
+                                    <span class="badge badge-success">✅ Active</span>
+                                {% else %}
+                                    <span class="badge badge-danger">❌ Deactivated</span>
+                                {% endif %}
+                                {% if staff.is_first_login %}
+                                    <span class="badge badge-warning">⚠️ Pending Setup</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ staff.created_at.strftime('%d %b %Y') }}</td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{{ url_for('edit_staff', staff_id=staff.id) }}" 
+                                       class="btn btn-sm btn-primary" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <form method="POST" action="{{ url_for('reset_staff_password', staff_id=staff.id) }}" 
+                                          style="display: inline;">
+                                        <button type="submit" class="btn btn-sm btn-warning" 
+                                                title="Reset Password"
+                                                onclick="return confirm('Reset password for {{ staff.full_name }}?')">
+                                            <i class="fas fa-key"></i>
+                                        </button>
+                                    </form>
+                                    {% if staff.is_active %}
+                                    <form method="POST" action="{{ url_for('delete_staff', staff_id=staff.id) }}" 
+                                          style="display: inline;">
+                                        <button type="submit" class="btn btn-sm btn-danger" 
+                                                title="Deactivate"
+                                                onclick="return confirm('Deactivate {{ staff.full_name }}?')">
+                                            <i class="fas fa-ban"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted">No staff registered yet</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Summary -->
+    <div class="row mt-4 mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3>{{ staff_list|selectattr('is_active')|list|length }}</h3>
+                    <p>Active Staff</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body text-center">
+                    <h3>{{ staff_list|rejectattr('is_active')|list|length }}</h3>
+                    <p>Deactivated</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h3>{{ staff_list|selectattr('is_first_login')|list|length }}</h3>
+                    <p>Pending Setup</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h3>{{ staff_list|length }}</h3>
+                    <p>Total Staff</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

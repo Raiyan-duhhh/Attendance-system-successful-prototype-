@@ -1,0 +1,147 @@
+{% extends "_base.html" %}
+{% block title %}Manage Holidays{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <h2><i class="fas fa-calendar-times"></i> Manage Holidays & Exam Days</h2>
+            <p class="text-muted">Set holidays, exam days, and special working days</p>
+        </div>
+    </div>
+
+    <!-- Add New Holiday -->
+    <div class="card mt-4">
+        <div class="card-header bg-primary text-white">
+            <h4><i class="fas fa-plus-circle"></i> Add New Holiday/Exam Day</h4>
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label>Date *</label>
+                            <input type="date" name="date" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>Reason *</label>
+                            <input type="text" name="reason" class="form-control" placeholder="e.g., Diwali, Semester Exams" required>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label>Type *</label>
+                            <select name="holiday_type" class="form-control" id="holidayType">
+                                <option value="holiday">🏖️ Holiday (No Work)</option>
+                                <option value="exam_day">📝 Exam Day (Flexible)</option>
+                                <option value="special">⭐ Special Event</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group">
+                            <label>&nbsp;</label>
+                            <div class="custom-control custom-checkbox">
+                                <input type="checkbox" class="custom-control-input" id="isWorking" name="is_working_day">
+                                <label class="custom-control-label" for="isWorking">
+                                    Faculty Working?
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-save"></i> Add Holiday
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Holidays List -->
+    <div class="card mt-4">
+        <div class="card-header bg-dark text-white">
+            <h4><i class="fas fa-list"></i> All Holidays & Exam Days</h4>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="thead-dark">
+                        <tr>
+                            <th>Date</th>
+                            <th>Reason</th>
+                            <th>Type</th>
+                            <th>Faculty Working?</th>
+                            <th>Added By</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for holiday in holidays %}
+                        <tr>
+                            <td><strong>{{ holiday.date.strftime('%B %d, %Y') }}</strong></td>
+                            <td>{{ holiday.reason }}</td>
+                            <td>
+                                {% if holiday.holiday_type == 'holiday' %}
+                                    <span class="badge badge-danger">🏖️ Holiday</span>
+                                {% elif holiday.holiday_type == 'exam_day' %}
+                                    <span class="badge badge-warning">📝 Exam Day</span>
+                                {% else %}
+                                    <span class="badge badge-info">⭐ Special</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if holiday.is_working_day %}
+                                    <span class="badge badge-success">✅ Yes</span>
+                                {% else %}
+                                    <span class="badge badge-secondary">❌ No</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ holiday.creator.full_name if holiday.creator else 'Admin' }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('delete_holiday', holiday_id=holiday.id) }}" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this holiday?')">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">No holidays added yet</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Section -->
+    <div class="card mt-4 mb-4">
+        <div class="card-header bg-info text-white">
+            <h5><i class="fas fa-info-circle"></i> How It Works</h5>
+        </div>
+        <div class="card-body">
+            <ul>
+                <li><strong>🏖️ Holiday (No Work):</strong> No attendance required. System rejects all attendance attempts.</li>
+                <li><strong>📝 Exam Day (Flexible):</strong> Faculty can check in/out anytime during the day. Full attendance given.</li>
+                <li><strong>⭐ Special Event:</strong> Custom events with optional working day setting.</li>
+                <li><strong>Faculty Working:</strong> If checked, staff CAN mark attendance despite it being a holiday.</li>
+            </ul>
+            <div class="alert alert-warning mt-3">
+                <strong>💡 Tip:</strong> For semester exams, mark as "Exam Day" with "Faculty Working" checked. This allows flexible timing!
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-check "Faculty Working" for exam days
+document.getElementById('holidayType').addEventListener('change', function() {
+    const isExamDay = this.value === 'exam_day';
+    document.getElementById('isWorking').checked = isExamDay;
+});
+</script>
+{% endblock %}
