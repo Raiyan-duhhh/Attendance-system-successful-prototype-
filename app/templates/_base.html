@@ -1,17 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Face Recognition Attendance{% endblock %}</title>
-    
+
     <!-- Bootstrap 4 CSS -->
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
-    
+
     <style>
         :root {
             --primary-red: #D32F2F;
@@ -23,40 +24,42 @@
             --success-green: #4CAF50;
             --warning-orange: #FF9800;
         }
-        
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
-        
+
         body {
             font-family: 'Roboto', sans-serif;
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            background: var(--body-bg, linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%));
             min-height: 100vh;
-            color: var(--dark-gray);
+            color: var(--text-main, var(--dark-gray));
+            transition: background 0.3s ease, color 0.3s ease;
         }
-        
+
         /* Navbar Styling - College Theme */
         .navbar {
-            background: white !important;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            background: var(--navbar-bg, white) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
             padding: 0.5rem 0;
+            transition: background 0.3s ease;
         }
-        
+
         .navbar-brand {
             padding: 0;
             margin: 0;
         }
-        
+
         .navbar-brand img {
             height: 70px;
             width: auto;
             object-fit: contain;
         }
-        
+
         .navbar-title {
-            color: var(--dark-gray) !important;
+            color: var(--navbar-text, var(--dark-gray)) !important;
             font-weight: 700;
             font-size: 1.3rem;
             letter-spacing: 0.5px;
@@ -64,7 +67,7 @@
             border-left: 3px solid var(--primary-red);
             padding-left: 15px;
         }
-        
+
         .navbar-title span {
             color: var(--primary-red);
             display: block;
@@ -72,9 +75,9 @@
             font-weight: 500;
             margin-top: 2px;
         }
-        
+
         .nav-link {
-            color: var(--dark-gray) !important;
+            color: var(--nav-link-color, var(--dark-gray)) !important;
             font-weight: 500;
             padding: 0.5rem 1rem !important;
             transition: all 0.3s ease;
@@ -82,12 +85,12 @@
             margin: 0 3px;
             position: relative;
         }
-        
+
         .nav-link:hover {
             color: var(--primary-red) !important;
             background: rgba(211, 47, 47, 0.05);
         }
-        
+
         .nav-link::after {
             content: '';
             position: absolute;
@@ -99,56 +102,56 @@
             transition: all 0.3s ease;
             transform: translateX(-50%);
         }
-        
+
         .nav-link:hover::after {
             width: 80%;
         }
-        
+
         .nav-link.active {
             background: linear-gradient(135deg, var(--primary-red) 0%, var(--dark-red) 100%);
             color: white !important;
         }
-        
+
         .nav-link.active:hover {
             color: white !important;
             background: linear-gradient(135deg, var(--dark-red) 0%, #8B0000 100%);
         }
-        
+
         .nav-link.logout-btn {
             background: linear-gradient(135deg, var(--primary-red) 0%, var(--dark-red) 100%);
             color: white !important;
         }
-        
+
         .nav-link.logout-btn:hover {
             background: linear-gradient(135deg, var(--dark-red) 0%, #8B0000 100%);
             transform: translateY(-2px);
         }
-        
+
         .nav-link i {
             margin-right: 5px;
         }
-        
+
         /* Content Wrapper */
         .content-wrapper {
             padding: 40px 0;
             min-height: calc(100vh - 180px);
         }
-        
+
         /* Card Styling */
         .card {
             border: none;
             border-radius: 12px;
-            box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
             margin-bottom: 30px;
             overflow: hidden;
             transition: transform 0.3s ease, box-shadow 0.3s ease;
         }
-        
+
         .card:hover {
             transform: translateY(-5px);
-            box-shadow: 0 8px 35px rgba(0,0,0,0.12);
+            box-shadow: 0 8px 35px rgba(0, 0, 0, 0.12);
         }
-        
+
         .card-header {
             background: linear-gradient(135deg, var(--primary-red) 0%, var(--dark-red) 100%);
             color: white;
@@ -156,12 +159,14 @@
             padding: 1.5rem;
             font-weight: 600;
         }
-        
-        .card-header h3, .card-header h4, .card-header h5 {
+
+        .card-header h3,
+        .card-header h4,
+        .card-header h5 {
             margin: 0;
             color: white;
         }
-        
+
         /* Stat Cards */
         .stat-card {
             background: linear-gradient(135deg, var(--primary-red) 0%, var(--dark-red) 100%);
@@ -173,19 +178,19 @@
             box-shadow: 0 4px 15px rgba(211, 47, 47, 0.3);
             transition: all 0.3s ease;
         }
-        
+
         .stat-card:hover {
             transform: translateY(-5px);
             box-shadow: 0 8px 25px rgba(211, 47, 47, 0.4);
         }
-        
+
         .stat-card h2 {
             font-size: 3rem;
             font-weight: bold;
             margin: 15px 0;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
         }
-        
+
         .stat-card h5 {
             font-weight: 500;
             opacity: 0.95;
@@ -193,28 +198,28 @@
             letter-spacing: 1px;
             font-size: 0.9rem;
         }
-        
+
         /* Summary Cards - Different Colors */
         .card.bg-success {
             background: linear-gradient(135deg, var(--success-green) 0%, #388E3C 100%) !important;
         }
-        
+
         .card.bg-primary {
             background: linear-gradient(135deg, #1976D2 0%, #0D47A1 100%) !important;
         }
-        
+
         .card.bg-warning {
             background: linear-gradient(135deg, var(--warning-orange) 0%, #F57C00 100%) !important;
         }
-        
+
         .card.bg-danger {
             background: linear-gradient(135deg, var(--primary-red) 0%, var(--dark-red) 100%) !important;
         }
-        
+
         .card.bg-info {
             background: linear-gradient(135deg, #00ACC1 0%, #006064 100%) !important;
         }
-        
+
         /* Buttons */
         .btn-primary {
             background: linear-gradient(135deg, var(--primary-red) 0%, var(--dark-red) 100%);
@@ -228,47 +233,47 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
-        
+
         .btn-primary:hover {
             transform: translateY(-3px);
             box-shadow: 0 6px 20px rgba(211, 47, 47, 0.4);
             background: linear-gradient(135deg, var(--dark-red) 0%, #8B0000 100%);
         }
-        
+
         .btn-success {
             background: linear-gradient(135deg, var(--success-green) 0%, #388E3C 100%);
             border: none;
             box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
         }
-        
+
         .btn-info {
             background: linear-gradient(135deg, #00ACC1 0%, #006064 100%);
             border: none;
             box-shadow: 0 4px 15px rgba(0, 172, 193, 0.3);
         }
-        
+
         .btn-warning {
             background: linear-gradient(135deg, var(--warning-orange) 0%, #F57C00 100%);
             border: none;
             box-shadow: 0 4px 15px rgba(255, 152, 0, 0.3);
         }
-        
+
         .btn-danger {
             background: linear-gradient(135deg, #D32F2F 0%, #B71C1C 100%);
             border: none;
             box-shadow: 0 4px 15px rgba(211, 47, 47, 0.3);
         }
-        
+
         .btn-secondary {
             background: linear-gradient(135deg, #607D8B 0%, #455A64 100%);
             border: none;
         }
-        
+
         .btn-lg {
             padding: 15px 40px;
             font-size: 1.1rem;
         }
-        
+
         /* Profile Picture */
         .profile-pic {
             width: 50px;
@@ -276,9 +281,9 @@
             border-radius: 50%;
             object-fit: cover;
             border: 3px solid var(--primary-red);
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
         }
-        
+
         /* Badges */
         .badge {
             padding: 8px 15px;
@@ -286,85 +291,85 @@
             font-weight: 500;
             border-radius: 6px;
         }
-        
+
         .badge-lg {
             padding: 10px 20px;
             font-size: 1.1rem;
             font-weight: 600;
         }
-        
+
         .badge-success {
             background: var(--success-green);
         }
-        
+
         .badge-warning {
             background: var(--warning-orange);
         }
-        
+
         .badge-danger {
             background: var(--primary-red);
         }
-        
+
         .badge-info {
             background: #00ACC1;
         }
-        
+
         /* Video Styling */
         video {
             width: 100%;
             max-width: 640px;
             border-radius: 12px;
-            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
             border: 4px solid white;
         }
-        
+
         /* Table Styling */
         .table {
             background: white;
             border-radius: 8px;
             overflow: hidden;
         }
-        
+
         .table thead {
             background: linear-gradient(135deg, var(--dark-gray) 0%, #37474F 100%);
             color: white;
         }
-        
+
         .table-hover tbody tr:hover {
             background: rgba(211, 47, 47, 0.05);
         }
-        
+
         /* Alert Styling */
         .alert {
             border-radius: 10px;
             border: none;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
         }
-        
+
         .alert-success {
             background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%);
             color: #2E7D32;
             border-left: 4px solid var(--success-green);
         }
-        
+
         .alert-danger {
             background: linear-gradient(135deg, #FFEBEE 0%, #FFCDD2 100%);
             color: #C62828;
             border-left: 4px solid var(--primary-red);
         }
-        
+
         .alert-warning {
             background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%);
             color: #E65100;
             border-left: 4px solid var(--warning-orange);
         }
-        
+
         .alert-info {
             background: linear-gradient(135deg, #E0F7FA 0%, #B2EBF2 100%);
             color: #006064;
             border-left: 4px solid #00ACC1;
         }
-        
+
         /* Loading Spinner */
         .loading-spinner {
             display: none;
@@ -373,25 +378,25 @@
             left: 50%;
             transform: translate(-50%, -50%);
             z-index: 9999;
-            background: rgba(255,255,255,0.95);
+            background: rgba(255, 255, 255, 0.95);
             padding: 30px;
             border-radius: 15px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
         }
-        
+
         /* Progress Bar */
         .progress {
             height: 25px;
             border-radius: 12px;
             overflow: hidden;
-            box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.1);
         }
-        
+
         .progress-bar {
             background: linear-gradient(90deg, var(--success-green) 0%, #66BB6A 100%);
             transition: width 0.6s ease;
         }
-        
+
         /* Form Controls */
         .form-control {
             border-radius: 8px;
@@ -399,12 +404,12 @@
             padding: 12px;
             transition: all 0.3s ease;
         }
-        
+
         .form-control:focus {
             border-color: var(--primary-red);
             box-shadow: 0 0 0 0.2rem rgba(211, 47, 47, 0.15);
         }
-        
+
         /* Footer */
         .footer {
             background: var(--dark-gray);
@@ -413,42 +418,203 @@
             text-align: center;
             margin-top: 50px;
         }
-        
+
         /* Responsive */
         @media (max-width: 768px) {
             .stat-card h2 {
                 font-size: 2rem;
             }
-            
+
             .navbar-brand img {
                 height: 50px;
             }
-            
+
             .navbar-title {
                 font-size: 1rem;
                 margin-left: 10px;
                 padding-left: 10px;
             }
         }
+
+        /* ==========================================
+           GLOBAL DARK MODE
+           ========================================== */
+        body.dark-mode {
+            --body-bg: #0f172a;
+            --text-main: #f8fafc;
+            --dark-gray: #f8fafc;
+            --navbar-bg: #1e293b;
+            --navbar-text: #f8fafc;
+            --nav-link-color: #94a3b8;
+        }
+
+        body.dark-mode {
+            background: #0f172a !important;
+            color: #f8fafc;
+        }
+
+        body.dark-mode .navbar {
+            background: #1e293b !important;
+            border-bottom: 1px solid #334155;
+        }
+
+        body.dark-mode .navbar-title {
+            color: #f8fafc !important;
+        }
+
+        body.dark-mode .nav-link {
+            color: #94a3b8 !important;
+        }
+
+        body.dark-mode .nav-link:hover {
+            color: #f8fafc !important;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        body.dark-mode .card-body {
+            background: #1e293b;
+            color: #f8fafc;
+        }
+
+        body.dark-mode .card-header {
+            border-color: #334155;
+        }
+
+        body.dark-mode .table {
+            background: #1e293b;
+            color: #cbd5e1;
+        }
+
+        body.dark-mode .table thead {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        body.dark-mode .table th {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: #334155;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .table td {
+            border-color: #334155;
+            color: #cbd5e1;
+        }
+
+        body.dark-mode .table-hover tbody tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        body.dark-mode .table-striped tbody tr:nth-of-type(odd) {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        body.dark-mode .form-control {
+            background: #0f172a;
+            border-color: #334155;
+            color: #f8fafc;
+        }
+
+        body.dark-mode .form-control:focus {
+            background: #0f172a;
+            border-color: #6366f1;
+            color: #f8fafc;
+        }
+
+        body.dark-mode .custom-select {
+            background-color: #0f172a;
+            border-color: #334155;
+            color: #f8fafc;
+        }
+
+        body.dark-mode .footer {
+            background: #0f172a;
+            border-top: 1px solid #334155;
+        }
+
+        body.dark-mode .alert-success {
+            background: rgba(34, 197, 94, 0.15);
+            color: #4ade80;
+            border-left-color: #22c55e;
+        }
+
+        body.dark-mode .alert-danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border-left-color: #ef4444;
+        }
+
+        body.dark-mode .alert-warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border-left-color: #f59e0b;
+        }
+
+        body.dark-mode .alert-info {
+            background: rgba(56, 189, 248, 0.15);
+            color: #38bdf8;
+            border-left-color: #0ea5e9;
+        }
+
+        body.dark-mode .text-muted {
+            color: #94a3b8 !important;
+        }
+
+        body.dark-mode .modal-content {
+            background: #1e293b;
+            color: #f8fafc;
+        }
+
+        body.dark-mode .close {
+            color: #f8fafc;
+        }
+
+        body.dark-mode .dropdown-menu {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        body.dark-mode .dropdown-item {
+            color: #cbd5e1;
+        }
+
+        body.dark-mode .dropdown-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: #f8fafc;
+        }
+
+        body.dark-mode h1,
+        body.dark-mode h2,
+        body.dark-mode h3,
+        body.dark-mode h4,
+        body.dark-mode h5,
+        body.dark-mode h6 {
+            color: #f8fafc;
+        }
+
+        body.dark-mode .content-wrapper {
+            color: #f8fafc;
+        }
     </style>
-    
+
     {% block extra_css %}{% endblock %}
 </head>
+
 <body>
     <!-- Navbar with College Logo -->
     <nav class="navbar navbar-expand-lg navbar-light">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="{{ url_for('main.index') }}">
-                <!-- Temporary BITS Logo -->
-                <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #D32F2F 0%, #B71C1C 100%); 
-                     color: white; display: flex; align-items: center; justify-content: center; 
-                     border-radius: 8px; font-weight: bold; font-size: 1.3rem; margin-right: 15px;
-                     box-shadow: 0 2px 8px rgba(211, 47, 47, 0.3); letter-spacing: 1px;">
-                    BITS
+                <!-- College Logo (Place 'college_logo.png' in app/static/images/) -->
+                <div class="bg-white rounded p-2 mr-3 d-flex align-items-center">
+                    <img src="{{ url_for('static', filename='images/college_logo.png') }}" alt="College Logo"
+                        class="img-fluid" style="height: 50px; width: auto; object-fit: contain;">
                 </div>
-                <div class="navbar-title">
+                <div class="navbar-title" style="border-left: none; margin-left: 0; padding-left: 0;">
                     Attendance System
-                    <span>BITS Narsampet</span>
                 </div>
             </a>
             <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav">
@@ -464,7 +630,7 @@
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('attendance.kiosk') }}">
-                            <i class="fas fa-camera"></i> Kiosk Mode
+                            <i class="fas fa-camera"></i> Mark Attendance
                         </a>
                     </li>
                 </ul>
@@ -475,22 +641,22 @@
     <!-- Flash Messages -->
     <div class="container mt-4">
         {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-                        <strong>
-                            {% if category == 'success' %}<i class="fas fa-check-circle"></i>
-                            {% elif category == 'danger' %}<i class="fas fa-exclamation-circle"></i>
-                            {% elif category == 'warning' %}<i class="fas fa-exclamation-triangle"></i>
-                            {% else %}<i class="fas fa-info-circle"></i>{% endif %}
-                        </strong>
-                        {{ message }}
-                        <button type="button" class="close" data-dismiss="alert">
-                            <span>&times;</span>
-                        </button>
-                    </div>
-                {% endfor %}
-            {% endif %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            <strong>
+                {% if category == 'success' %}<i class="fas fa-check-circle"></i>
+                {% elif category == 'danger' %}<i class="fas fa-exclamation-circle"></i>
+                {% elif category == 'warning' %}<i class="fas fa-exclamation-triangle"></i>
+                {% else %}<i class="fas fa-info-circle"></i>{% endif %}
+            </strong>
+            {{ message }}
+            <button type="button" class="close" data-dismiss="alert">
+                <span>&times;</span>
+            </button>
+        </div>
+        {% endfor %}
+        {% endif %}
         {% endwith %}
     </div>
 
@@ -504,7 +670,8 @@
     <!-- Footer -->
     <footer class="footer">
         <div class="container">
-            <p class="mb-0">© 2025 Balaji Institute of Technology & Science, Narsampet (Autonomous) | Attendance Management System</p>
+            <p class="mb-0">© 2025 Balaji Institute of Technology & Science, Narsampet (Autonomous) | Attendance
+                Management System</p>
         </div>
     </footer>
 
@@ -519,7 +686,17 @@
     <!-- jQuery, Bootstrap JS -->
     <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.2/dist/js/bootstrap.bundle.min.js"></script>
-    
+
+    <!-- Global Dark Mode Init -->
+    <script>
+        (function () {
+            if (localStorage.getItem('darkMode') === 'true') {
+                document.body.classList.add('dark-mode');
+            }
+        })();
+    </script>
+
     {% block extra_js %}{% endblock %}
 </body>
+
 </html>

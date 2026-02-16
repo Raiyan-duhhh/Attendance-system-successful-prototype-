@@ -1,14 +1,111 @@
-from flask import Blueprint, render_template, request, jsonify
+from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash
 import face_recognition
 import numpy as np
 import base64
 import cv2
+import calendar
+from datetime import date
+from sqlalchemy import extract
+from app import db, csrf
+from app.models.user import User, Attendance
 
 main_bp = Blueprint('main', __name__)
+
+# Exempt API endpoints from CSRF (check-face-pose is called via JS fetch)
+csrf.exempt(main_bp)
 
 @main_bp.route('/')
 def index():
     return render_template('index.html')
+
+@main_bp.route('/staff-login', methods=['GET', 'POST'])
+def staff_login():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        pin = request.form.get('pin', '')
+        user = User.query.filter_by(name=username).first()
+        if user:
+            if user.check_pin(pin):
+                return redirect(url_for('main.staff_dashboard', user_id=user.id))
+            else:
+                flash('Invalid PIN', 'danger')
+        else:
+            flash('User not found', 'danger')
+            
+    return render_template('staff_login.html')
+
+@main_bp.route('/staff/dashboard')
+@main_bp.route('/staff/dashboard/<int:user_id>')
+def staff_dashboard(user_id=None):
+    user = None
+    if user_id:
+        user = User.query.get(user_id)
+        
+    # Calculate Overall Stats
+    today = date.today()
+    total_staff = User.query.count()
+    
+    # Count unique users present today
+    today_present = db.session.query(Attendance.user_id).filter(Attendance.date == today).distinct().count()
+    
+    percentage = 0
+    if total_staff > 0:
+        percentage = round((today_present / total_staff) * 100, 1)
+        
+    overall_today = {
+        'checked_in': today_present,
+        'total': total_staff,
+        'percentage': percentage
+    }
+    
+    current_month = today.strftime("%B %Y")
+    
+    # Calculate Personal Stats (if user is selected)
+    personal_stats = {
+        'days_present': 0,
+        'total_working_days': 0,
+        'percentage': 0,
+        'records': []
+    }
+    
+    if user:
+        # Get records for current month
+        records = Attendance.query.filter(
+            Attendance.user_id == user.id,
+            extract('month', Attendance.date) == today.month,
+            extract('year', Attendance.date) == today.year
+        ).order_by(Attendance.timestamp.desc()).all()
+        
+        # Calculate working days (approximate: M-F exclude weekends)
+        _, num_days_in_month = calendar.monthrange(today.year, today.month)
+        # Count working days so far in the month
+        working_days_count = 0
+        for day in range(1, today.day + 1):
+             try:
+                 d = date(today.year, today.month, day)
+                 if d.weekday() < 5: # 0-4 is Mon-Fri
+                     working_days_count += 1
+             except ValueError:
+                 pass
+                 
+        days_present = len(set(r.date for r in records)) # Unique days
+        
+        personal_percent = 0
+        if working_days_count > 0:
+            personal_percent = round((days_present / working_days_count) * 100, 1)
+
+        personal_stats = {
+            'days_present': days_present,
+            'total_working_days': working_days_count,
+            'percentage': personal_percent,
+            'records': records
+        }
+
+    return render_template('staff_dashboard.html', 
+                           user=user, 
+                           overall_today=overall_today, 
+                           current_month=current_month,
+                           personal_stats=personal_stats)
 
 @main_bp.route('/check-face-pose', methods=['POST'])
 def check_face_pose():

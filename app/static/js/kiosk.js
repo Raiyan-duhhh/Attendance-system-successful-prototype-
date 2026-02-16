@@ -6,11 +6,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const scanLine = document.getElementById('scan-line');
     const ctx = canvas.getContext('2d');
     const overlayCtx = overlayCanvas.getContext('2d');
-    
+
     let isProcessing = false;
     let messageTimeout;
     let animationFrame;
     let recognizedNames = new Set(); // Track who we've welcomed this session
+    let userCooldowns = {};  // { name: timestamp } — skip re-processing during cooldown
+    const COOLDOWN_MS = 60000;  // 60 second cooldown after attendance is logged
 
     // Status update helper
     function setStatus(message, type = 'scanning') {
@@ -26,12 +28,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // 1. Initialize Webcam
     async function initCamera() {
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ 
-                video: { 
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 },
-                    facingMode: "user" 
-                } 
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    width: { ideal: 640 },
+                    height: { ideal: 480 },
+                    facingMode: "user"
+                }
             });
             video.srcObject = stream;
             video.onloadedmetadata = () => {
@@ -40,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 syncCanvasSizes();
                 setStatus('SCANNING FOR FACES...', 'scanning');
             };
-            
+
             // Also sync on resize
             window.addEventListener('resize', syncCanvasSizes);
         } catch (err) {
@@ -48,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
             setStatus('CAMERA ERROR: ' + err.message, 'error');
         }
     }
-    
+
     // Sync overlay canvas to match video display size
     function syncCanvasSizes() {
         const videoRect = video.getBoundingClientRect();
@@ -69,23 +71,25 @@ document.addEventListener('DOMContentLoaded', () => {
         canvas.height = video.videoHeight;
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-        const dataURL = canvas.toDataURL('image/jpeg', 0.7);
+        const dataURL = canvas.toDataURL('image/jpeg', 0.5);
 
         fetch('/process-frame', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ image: dataURL })
         })
-        .then(response => response.json())
-        .then(data => handleResponse(data))
-        .catch(err => {
-            console.error("Frame processing error:", err);
-            setStatus('CONNECTION ERROR', 'error');
-        })
-        .finally(() => {
-            isProcessing = false;
-        });
+            .then(response => response.json())
+            .then(data => handleResponse(data))
+            .catch(err => {
+                console.error("Frame processing error:", err);
+                // Don't show error to user immediately to avoid flickering on dropped frames
+            })
+            .finally(() => {
+                isProcessing = false;
+            });
     }
+
+    // ... (rest of the code) ...
 
     // 3. Draw Face Detection UI
     function drawFaceHUD(face, index) {
@@ -93,14 +97,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const width = right - left;
         const height = bottom - top;
         const isKnown = face.name !== "Unknown";
-        
+
         const primaryColor = isKnown ? '#00ff88' : '#ff6b6b';
         const secondaryColor = isKnown ? 'rgba(0, 255, 136, 0.1)' : 'rgba(255, 107, 107, 0.1)';
         const glowColor = isKnown ? 'rgba(0, 255, 136, 0.5)' : 'rgba(255, 107, 107, 0.5)';
 
         // Pulsing glow effect
         const pulse = Math.sin(Date.now() / 200) * 0.3 + 0.7;
-        
+
         // Semi-transparent fill
         overlayCtx.fillStyle = secondaryColor;
         overlayCtx.fillRect(left, top, width, height);
@@ -110,7 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
         overlayCtx.lineWidth = 3;
         overlayCtx.shadowColor = glowColor;
         overlayCtx.shadowBlur = 10 * pulse;
-        
+
         const cornerLength = Math.min(40, width * 0.25, height * 0.25);
         const cornerOffset = 5;
 
@@ -225,27 +229,65 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Process recognized faces
         const knownFaces = data.faces.filter(f => f.name !== "Unknown");
-        
+
         if (messageTimeout) clearTimeout(messageTimeout);
 
         if (knownFaces.length > 0) {
             const newFaces = knownFaces.filter(f => !recognizedNames.has(f.name));
-            
+
             if (newFaces.length > 0) {
                 newFaces.forEach(f => recognizedNames.add(f.name));
                 const names = newFaces.map(f => f.name).join(", ");
-                setStatus(`WELCOME, ${names.toUpperCase()}! ✓ ATTENDANCE MARKED`, 'success');
-                
+
+                // Use the action + attendance_status from the backend
+                const face = newFaces[0];
+                const action = face.action;
+                const attStatus = face.attendance_status || '';
+
+                // Set cooldown for this user so we don't spam the backend
+                newFaces.forEach(f => { userCooldowns[f.name] = Date.now(); });
+
+                if (action === 'checked_in') {
+                    if (attStatus === 'Grace Period') {
+                        setStatus(`${names.toUpperCase()} ✓ CHECKED IN · GRACE PERIOD`, 'warning');
+                    } else if (attStatus === 'Late') {
+                        setStatus(`${names.toUpperCase()} ✓ CHECKED IN · LATE`, 'warning');
+                    } else {
+                        setStatus(`WELCOME, ${names.toUpperCase()}! ✓ ON TIME`, 'success');
+                    }
+                } else if (action === 'checked_out') {
+                    if (attStatus === 'Left Early') {
+                        setStatus(`${names.toUpperCase()} ✓ CHECKED OUT · LEFT EARLY`, 'warning');
+                    } else {
+                        setStatus(`GOODBYE, ${names.toUpperCase()}! ✓ CHECKED OUT`, 'success');
+                    }
+                } else if (action === 'already_checked_in') {
+                    setStatus(`${names.toUpperCase()} — ALREADY CHECKED IN ✓`, 'success');
+                } else if (action === 'holiday') {
+                    setStatus(`TODAY IS A HOLIDAY — ${attStatus.toUpperCase()}`, 'warning');
+                } else if (action === 'already_done') {
+                    setStatus(`${names.toUpperCase()} — ALREADY DONE FOR TODAY`, 'success');
+                } else {
+                    setStatus(`WELCOME, ${names.toUpperCase()}! ✓ ATTENDANCE MARKED`, 'success');
+                }
+
                 // Play success sound effect (optional)
                 playSuccessSound();
-                
+
                 // Flash effect
                 flashSuccess();
             } else {
                 const names = knownFaces.map(f => f.name).join(", ");
-                setStatus(`${names.toUpperCase()} - ALREADY CHECKED IN`, 'success');
+                const firstAction = knownFaces[0].action;
+                if (firstAction === 'checked_out') {
+                    setStatus(`${names.toUpperCase()} — CHECKED OUT ✓`, 'success');
+                } else if (firstAction === 'already_done') {
+                    setStatus(`${names.toUpperCase()} — DONE FOR TODAY`, 'success');
+                } else {
+                    setStatus(`${names.toUpperCase()} — ALREADY CHECKED IN`, 'success');
+                }
             }
-            
+
             messageTimeout = setTimeout(() => {
                 setStatus('SCANNING FOR FACES...', 'scanning');
             }, 4000);
@@ -276,14 +318,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             const oscillator = audioCtx.createOscillator();
             const gainNode = audioCtx.createGain();
-            
+
             oscillator.connect(gainNode);
             gainNode.connect(audioCtx.destination);
-            
+
             oscillator.frequency.value = 880;
             oscillator.type = 'sine';
             gainNode.gain.value = 0.1;
-            
+
             oscillator.start();
             oscillator.stop(audioCtx.currentTime + 0.15);
         } catch (e) {
@@ -304,6 +346,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Clear recognized names every 5 minutes (for re-welcoming)
     setInterval(() => {
         recognizedNames.clear();
+        // Also clean up expired cooldowns
+        const now = Date.now();
+        for (const name in userCooldowns) {
+            if (now - userCooldowns[name] > COOLDOWN_MS) {
+                delete userCooldowns[name];
+            }
+        }
     }, 300000);
 
     // Initialize

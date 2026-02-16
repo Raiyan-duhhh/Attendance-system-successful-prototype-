@@ -1,779 +1,1149 @@
 {% extends "_base.html" %}
 
 {% block content %}
-<style>
-    /* Dashboard Dark Theme */
-    .dashboard-container {
-        background: linear-gradient(180deg, #0f0f1a 0%, #1a1a2e 100%);
-        min-height: 100vh;
-        margin: -40px -15px -50px -15px;
-        padding: 30px;
+<!-- Use Chart.js for graphs -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div id="dashboard-main">
+    <!-- Header Row with Dark Mode Toggle -->
+    <div class="d-flex align-items-center justify-content-between mb-5">
+        <div>
+            <h1 class="dashboard-title-modern mb-1">Dashboard</h1>
+            <p class="dashboard-subtitle mb-0">Overview of staff attendance and metrics</p>
+        </div>
+        <!-- Modern Toggle Switch -->
+        <div class="theme-switch-wrapper">
+            <label class="theme-switch" for="checkbox-theme">
+                <input type="checkbox" id="checkbox-theme" onclick="toggleTheme()" />
+                <div class="slider round">
+                    <i class="fas fa-sun slider-icon icon-sun"></i>
+                    <i class="fas fa-moon slider-icon icon-moon"></i>
+                </div>
+            </label>
+        </div>
+    </div>
+
+    <!-- Key Metrics Row -->
+    <div class="row mb-4">
+        <!-- Total Staff Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="metric-card-modern metric-purple">
+                <i class="fas fa-users metric-icon-bg"></i>
+                <span class="metric-label">Total Staff</span>
+                <div class="metric-value-big">{{ users|length }}</div>
+            </div>
+        </div>
+
+        <!-- Present Today Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="metric-card-modern metric-green">
+                <i class="fas fa-check-circle metric-icon-bg"></i>
+                <span class="metric-label">Present Today</span>
+                <div class="metric-value-big">{{ today_present }}</div>
+            </div>
+        </div>
+
+        <!-- Late Arrivals Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="metric-card-modern metric-orange">
+                <i class="fas fa-clock metric-icon-bg"></i>
+                <span class="metric-label">Late Arrivals</span>
+                <div class="metric-value-big">{{ late_count }}</div>
+            </div>
+        </div>
+
+        <!-- Absent Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="metric-card-modern metric-red">
+                <i class="fas fa-user-times metric-icon-bg"></i>
+                <span class="metric-label">Absent Today</span>
+                <div class="metric-value-big">{{ today_absent }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Main Content Column -->
+        <div class="col-lg-8 mb-4">
+
+            <!-- Attendance Chart Card -->
+            <div class="modern-panel">
+                <div class="modern-panel-header">
+                    <h6 class="modern-panel-title">Weekly Attendance Trend</h6>
+                </div>
+                <div class="modern-panel-body">
+                    <div class="chart-area" style="position: relative; height: 350px;">
+                        <canvas id="attendanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Staff List -->
+            <div class="modern-panel">
+                <div class="modern-panel-header">
+                    <h6 class="modern-panel-title">All Staff Members</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Position</th>
+                                    <th>Last Seen</th>
+                                    <th class="text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in users %}
+                                <tr>
+                                    <td class="font-weight-bold align-middle">
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mr-3"
+                                                style="width: 40px; height: 40px; font-size: 1.2rem;">
+                                                {{ user.name[0] | upper }}
+                                            </div>
+                                            <div class="staff-name-text">{{ user.name }}</div>
+                                        </div>
+                                    </td>
+                                    <td class="align-middle"><span
+                                            class="badge badge-secondary font-weight-normal px-2 py-1">{{ user.position
+                                            }}</span></td>
+                                    <td class="align-middle text-muted small">
+                                        {% if user.attendance_records %}
+                                        {% set last_record = user.attendance_records[-1] %}
+                                        {{ last_record.timestamp.strftime('%b %d, %H:%M') }}
+                                        {% if last_record.check_out %}
+                                        <span class="text-success ml-1" title="Checked Out"><i
+                                                class="fas fa-sign-out-alt"></i> {{
+                                            last_record.check_out.strftime('%H:%M')
+                                            }}</span>
+                                        {% endif %}
+                                        {% else %}
+                                        <span class="text-gray-400">Never</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="align-middle text-right">
+                                        <div class="dropdown no-arrow">
+                                            <a class="dropdown-toggle btn btn-sm btn-light btn-circle" href="#"
+                                                role="button" id="dropdownMenuLink{{ user.id }}" data-toggle="dropdown"
+                                                aria-haspopup="true" aria-expanded="false">
+                                                <i class="fas fa-ellipsis-v text-muted"></i>
+                                            </a>
+                                            <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in"
+                                                aria-labelledby="dropdownMenuLink{{ user.id }}">
+                                                <div class="dropdown-header">Manage User</div>
+                                                <a class="dropdown-item"
+                                                    href="{{ url_for('main.staff_dashboard', user_id=user.id) }}">
+                                                    <i class="fas fa-user mb-1 mr-2 text-gray-400"></i> View Profile
+                                                </a>
+                                                <div class="dropdown-divider"></div>
+                                                <form action="{{ url_for('admin.delete_staff', user_id=user.id) }}"
+                                                    method="POST"
+                                                    onsubmit="return confirm('Are you sure you want to remove {{ user.name }} permanently? This cannot be undone.');">
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                    <button type="submit" class="dropdown-item text-danger">
+                                                        <i class="fas fa-trash-alt mb-1 mr-2"></i> Remove Staff
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-5">No staff registered yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Side Column -->
+        <div class="col-lg-4 mb-4">
+
+            <!-- Today's Status Donut Chart -->
+            <div class="modern-panel">
+                <div class="modern-panel-header">
+                    <h6 class="modern-panel-title">Today's Status</h6>
+                </div>
+                <div class="modern-panel-body">
+                    <div class="chart-pie pt-4 pb-2" style="position: relative; height: 250px;">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                    <!-- Legend -->
+                    <div class="mt-4 text-center small d-flex justify-content-center">
+                        <span class="mr-3">
+                            <i class="fas fa-circle text-success"></i> Present
+                        </span>
+                        <span class="mr-3">
+                            <i class="fas fa-circle text-danger"></i> Absent
+                        </span>
+                        <span class="mr-3">
+                            <i class="fas fa-circle text-warning"></i> Late
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions Card -->
+            <div class="modern-panel">
+                <div class="modern-panel-header bg-gradient-primary text-white"
+                    style="background: var(--primary-gradient);">
+                    <h6 class="modern-panel-title text-white"><i class="fas fa-bolt mr-2"></i> Quick Actions</h6>
+                </div>
+                <div class="modern-panel-body">
+                    <button class="btn btn-outline-primary btn-block mb-3 text-left py-2" data-toggle="modal"
+                        data-target="#addStaffModal">
+                        <i class="fas fa-plus-circle mr-2"></i> Register New Staff
+                    </button>
+                    <button type="button" class="btn btn-outline-info btn-block mb-3 text-left py-2"
+                        onclick="loadPanel('{{ url_for('admin.reports') }}')">
+                        <i class="fas fa-file-alt mr-2"></i> View Monthly Reports
+                    </button>
+                    <a href="{{ url_for('attendance.kiosk') }}" target="_blank"
+                        class="btn btn-kiosk-mode btn-block mb-3 text-left py-2">
+                        <i class="fas fa-tv mr-2"></i> Mark Attendance
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary btn-block mb-3 text-left py-2"
+                        onclick="loadPanel('{{ url_for('admin.settings') }}')">
+                        <i class="fas fa-cog mr-2"></i> Settings
+                    </button>
+                    <a href="{{ url_for('admin.manage_holidays') }}"
+                        class="btn btn-outline-warning btn-block mb-3 text-left py-2">
+                        <i class="fas fa-calendar-alt mr-2"></i> Manage Holidays
+                    </a>
+                    <a href="{{ url_for('admin.manual_attendance') }}"
+                        class="btn btn-outline-success btn-block mb-3 text-left py-2">
+                        <i class="fas fa-pen mr-2"></i> Manual Attendance
+                    </a>
+                    <div class="dropdown-divider my-3"></div>
+                    <form action="{{ url_for('admin.logout') }}" method="GET">
+                        <button type="submit" class="btn btn-danger btn-block py-2">
+                            <i class="fas fa-sign-out-alt mr-2"></i> Log Out
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div><!-- end #dashboard-main -->
+
+<!-- Inline panel container (Reports / Settings load here) -->
+<div id="inline-panel" style="display: none;"></div>
+
+<!-- Add Staff Modal (Hidden by default) -->
+<div class="modal fade" id="addStaffModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg text-dark" role="document">
+        <div class="modal-content shadow-lg border-0">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-user-plus mr-2"></i> Register New Staff</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form action="{{ url_for('admin.add_staff') }}" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    <div class="row">
+                        <!-- Left: Details -->
+                        <div class="col-md-6 border-right detail-section">
+                            <h6 class="text-primary text-uppercase font-weight-bold mb-3 small">1. Staff Details</h6>
+                            <div class="form-group">
+                                <label class="small font-weight-bold text-muted">Full Name</label>
+                                <input type="text" name="name" class="form-control" placeholder="e.g. John Doe" required
+                                    style="height: 45px;">
+                            </div>
+                            <div class="form-group">
+                                <label class="small font-weight-bold text-muted">Position / Role</label>
+                                <select name="position" class="form-control" style="height: 45px;">
+                                    <option value="Student">Student</option>
+                                    <option value="Professor">Professor</option>
+                                    <option value="HOD">HOD</option>
+                                    <option value="Lab Assistant">Lab Assistant</option>
+                                    <option value="Office Staff">Office Staff</option>
+                                    <option value="Administrator">Administrator</option>
+                                </select>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="form-group">
+                                <label class="small font-weight-bold text-muted">Upload Photo (Optional)</label>
+                                <div class="custom-file">
+                                    <input type="file" name="photo" class="custom-file-input" id="customFile"
+                                        accept="image/*">
+                                    <label class="custom-file-label" for="customFile">Choose file...</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Camera -->
+                        <div class="col-md-6 pl-md-4">
+                            <h6 class="text-primary text-uppercase font-weight-bold mb-3 small">
+                                <i class="fas fa-portrait mr-1"></i> 2. Capture Photo
+                            </h6>
+
+                            <style>
+                                .cam-box {
+                                    position: relative;
+                                    height: 260px;
+                                    border-radius: 16px;
+                                    overflow: hidden;
+                                    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+                                    border: 2px solid rgba(102, 126, 234, 0.2);
+                                    transition: border-color 0.4s, box-shadow 0.4s;
+                                }
+
+                                .cam-box.detecting {
+                                    border-color: rgba(102, 126, 234, 0.7);
+                                    box-shadow: 0 0 20px rgba(102, 126, 234, 0.25);
+                                }
+
+                                .cam-box.countdown {
+                                    border-color: rgba(255, 193, 7, 0.7);
+                                    box-shadow: 0 0 25px rgba(255, 193, 7, 0.3);
+                                }
+
+                                .cam-box.captured {
+                                    border-color: rgba(40, 167, 69, 0.8);
+                                    box-shadow: 0 0 25px rgba(40, 167, 69, 0.3);
+                                }
+
+                                /* Face outline overlay */
+                                .face-guide {
+                                    position: absolute;
+                                    top: 50%;
+                                    left: 50%;
+                                    transform: translate(-50%, -50%);
+                                    width: 140px;
+                                    height: 180px;
+                                    pointer-events: none;
+                                    opacity: 0;
+                                    transition: opacity 0.5s;
+                                }
+
+                                .cam-box.detecting .face-guide,
+                                .cam-box.countdown .face-guide {
+                                    opacity: 1;
+                                }
+
+                                .cam-box.captured .face-guide {
+                                    opacity: 0;
+                                }
+
+                                /* Corner brackets */
+                                .face-bracket {
+                                    position: absolute;
+                                    width: 24px;
+                                    height: 24px;
+                                    border-color: rgba(102, 126, 234, 0.8);
+                                    border-style: solid;
+                                    border-width: 0;
+                                }
+
+                                .cam-box.countdown .face-bracket {
+                                    border-color: rgba(255, 193, 7, 0.9);
+                                }
+
+                                .fb-tl {
+                                    top: 0;
+                                    left: 0;
+                                    border-top-width: 3px;
+                                    border-left-width: 3px;
+                                    border-radius: 6px 0 0 0;
+                                }
+
+                                .fb-tr {
+                                    top: 0;
+                                    right: 0;
+                                    border-top-width: 3px;
+                                    border-right-width: 3px;
+                                    border-radius: 0 6px 0 0;
+                                }
+
+                                .fb-bl {
+                                    bottom: 0;
+                                    left: 0;
+                                    border-bottom-width: 3px;
+                                    border-left-width: 3px;
+                                    border-radius: 0 0 0 6px;
+                                }
+
+                                .fb-br {
+                                    bottom: 0;
+                                    right: 0;
+                                    border-bottom-width: 3px;
+                                    border-right-width: 3px;
+                                    border-radius: 0 0 6px 0;
+                                }
+
+                                /* Scanning line */
+                                .scan-line {
+                                    position: absolute;
+                                    top: 0;
+                                    left: 10%;
+                                    right: 10%;
+                                    height: 2px;
+                                    background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.8), transparent);
+                                    animation: scanMove 2s ease-in-out infinite;
+                                    opacity: 0;
+                                }
+
+                                .cam-box.detecting .scan-line {
+                                    opacity: 1;
+                                }
+
+                                .cam-box.countdown .scan-line,
+                                .cam-box.captured .scan-line {
+                                    opacity: 0;
+                                }
+
+                                @keyframes scanMove {
+
+                                    0%,
+                                    100% {
+                                        top: 15%;
+                                    }
+
+                                    50% {
+                                        top: 85%;
+                                    }
+                                }
+
+                                /* Center countdown number */
+                                .countdown-display {
+                                    position: absolute;
+                                    top: 50%;
+                                    left: 50%;
+                                    transform: translate(-50%, -50%);
+                                    font-size: 3.5rem;
+                                    font-weight: 800;
+                                    color: #ffc107;
+                                    text-shadow: 0 0 30px rgba(255, 193, 7, 0.5);
+                                    opacity: 0;
+                                    pointer-events: none;
+                                    transition: opacity 0.2s;
+                                }
+
+                                .cam-box.countdown .countdown-display {
+                                    opacity: 1;
+                                }
+
+                                /* Idle state icon */
+                                .cam-idle-icon {
+                                    position: absolute;
+                                    top: 50%;
+                                    left: 50%;
+                                    transform: translate(-50%, -50%);
+                                    text-align: center;
+                                    pointer-events: none;
+                                    transition: opacity 0.4s;
+                                }
+
+                                .cam-idle-icon i {
+                                    font-size: 2.5rem;
+                                    color: rgba(255, 255, 255, 0.15);
+                                }
+
+                                .cam-idle-icon p {
+                                    color: rgba(255, 255, 255, 0.3);
+                                    font-size: 0.75rem;
+                                    margin-top: 8px;
+                                }
+
+                                /* Captured flash */
+                                .capture-flash {
+                                    position: absolute;
+                                    top: 0;
+                                    left: 0;
+                                    right: 0;
+                                    bottom: 0;
+                                    background: white;
+                                    opacity: 0;
+                                    pointer-events: none;
+                                    transition: opacity 0.1s;
+                                }
+
+                                .capture-flash.flash {
+                                    opacity: 0.7;
+                                }
+
+                                /* Status bar */
+                                .cam-status-bar {
+                                    margin-top: 10px;
+                                    padding: 8px 14px;
+                                    border-radius: 10px;
+                                    background: rgba(0, 0, 0, 0.03);
+                                    border: 1px solid rgba(0, 0, 0, 0.06);
+                                    text-align: center;
+                                    font-size: 0.82rem;
+                                    transition: all 0.3s;
+                                }
+                            </style>
+
+                            <div class="cam-box mb-2" id="cam-box">
+                                <video id="video" width="100%" height="100%" autoplay
+                                    style="object-fit: cover; transform: scaleX(-1); display:block;"></video>
+                                <canvas id="canvas" style="display:none;"></canvas>
+
+                                <!-- Idle icon -->
+                                <div id="camera-overlay" class="cam-idle-icon">
+                                    <i class="fas fa-user-circle"></i>
+                                    <p>Click below to start camera</p>
+                                </div>
+
+                                <!-- Face guide brackets -->
+                                <div class="face-guide" id="face-guide">
+                                    <div class="face-bracket fb-tl"></div>
+                                    <div class="face-bracket fb-tr"></div>
+                                    <div class="face-bracket fb-bl"></div>
+                                    <div class="face-bracket fb-br"></div>
+                                </div>
+
+                                <!-- Scanning line -->
+                                <div class="scan-line"></div>
+
+                                <!-- Countdown display -->
+                                <div class="countdown-display" id="countdown-num"></div>
+
+                                <!-- Flash effect -->
+                                <div class="capture-flash" id="capture-flash"></div>
+                            </div>
+
+                            <input type="hidden" name="photo_base64" id="photo_base64">
+
+                            <button type="button" id="start-camera"
+                                class="btn btn-outline-primary btn-block rounded-pill mt-0"
+                                style="font-weight: 600; letter-spacing: 0.5px;">
+                                <i class="fas fa-video mr-1"></i> Start Camera
+                            </button>
+                            <!-- Hidden snap button for JS reference -->
+                            <button type="button" id="snap" class="d-none"></button>
+
+                            <div id="capture-status" class="cam-status-bar text-muted">
+                                <i class="fas fa-info-circle mr-1"></i> Press "Start Camera" to begin
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4">Register Staff</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // --- Dark Mode Logic ---
+    function toggleTheme() {
+        const checkbox = document.getElementById('checkbox-theme');
+        const isDark = checkbox.checked;
+
+        if (isDark) {
+            document.body.classList.add('dark-mode');
+            localStorage.setItem('darkMode', 'true');
+        } else {
+            document.body.classList.remove('dark-mode');
+            localStorage.setItem('darkMode', 'false');
+        }
+        updateChartTheme(isDark);
     }
-    
-    /* Header Card */
-    .dashboard-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 40px;
-        border-radius: 20px;
-        box-shadow: 0 20px 60px rgba(102, 126, 234, 0.3);
-        color: white;
-        margin-bottom: 30px;
+
+    // Check initial pref
+    document.addEventListener('DOMContentLoaded', (event) => {
+        const isDarkGlobal = localStorage.getItem('darkMode') === 'true';
+        const checkbox = document.getElementById('checkbox-theme');
+
+        if (isDarkGlobal) {
+            document.body.classList.add('dark-mode');
+            if (checkbox) checkbox.checked = true;
+            updateChartTheme(true);
+        } else {
+            if (checkbox) checkbox.checked = false;
+            updateChartTheme(false);
+        }
+    });
+
+    // --- Inline Panel Loading (SPA-like) ---
+    function loadPanel(url) {
+        const sep = url.includes('?') ? '&' : '?';
+        fetch(url + sep + 'partial=1')
+            .then(r => r.text())
+            .then(html => {
+                document.getElementById('dashboard-main').style.display = 'none';
+                const panel = document.getElementById('inline-panel');
+                panel.innerHTML = html;
+                panel.style.display = 'block';
+                // Execute any <script> tags in the loaded content
+                panel.querySelectorAll('script').forEach(oldScript => {
+                    const newScript = document.createElement('script');
+                    if (oldScript.src) {
+                        newScript.src = oldScript.src;
+                    } else {
+                        newScript.textContent = oldScript.textContent;
+                    }
+                    document.head.appendChild(newScript);
+                });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            })
+            .catch(err => console.error('Panel load error:', err));
+    }
+
+    function showDashboard() {
+        document.getElementById('inline-panel').style.display = 'none';
+        document.getElementById('inline-panel').innerHTML = '';
+        document.getElementById('dashboard-main').style.display = '';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- Chart JS Logic ---
+    let myAttendanceChart;
+    let myStatusChart;
+
+    const chartConfig = {
+        color: Object.keys(Chart.defaults.color) // Fallback or setup if needed
+    };
+
+    function updateChartTheme(isDark) {
+        const textColor = isDark ? '#e0e0e0' : '#666';
+        const gridColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)';
+
+        if (myAttendanceChart) {
+            myAttendanceChart.options.scales.x.ticks.color = textColor;
+            myAttendanceChart.options.scales.x.grid.color = 'transparent';
+            myAttendanceChart.options.scales.y.ticks.color = textColor;
+            myAttendanceChart.options.scales.y.grid.color = gridColor;
+            myAttendanceChart.update();
+        }
+    }
+
+    // Bar Chart
+    const ctx = document.getElementById('attendanceChart').getContext('2d');
+    myAttendanceChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ chart_dates | tojson }},
+        datasets: [{
+            label: 'Present Staff',
+            data: {{ chart_counts | tojson }},
+        backgroundColor: '#667eea',
+        hoverBackgroundColor: '#5a67d8',
+        borderRadius: 8,
+        maxBarThickness: 40,
+        borderSkipped: false
+            }]
+        },
+        options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: { precision: 0 },
+                grid: { borderDash: [2] }
+            },
+            x: {
+                grid: { display: false }
+            }
+        }
+    }
+    });
+
+    // Donut Chart
+    const ctxPie = document.getElementById('statusChart').getContext('2d');
+    myStatusChart = new Chart(ctxPie, {
+        type: 'doughnut',
+        data: {
+            labels: ['Present', 'Absent', 'Late'],
+            datasets: [{
+                data: [{{ today_present }}, {{ today_absent }}, {{ late_count }}],
+        backgroundColor: ['#2af598', '#ff6b6b', '#f6d365'],
+        hoverBackgroundColor: ['#22d984', '#e85a5a', '#dbae3c'],
+        hoverBorderColor: "rgba(255, 255, 255, 0.5)",
+        borderWidth: 2
+            }],
+        },
+        options: {
+        maintainAspectRatio: false,
+        cutout: '70%',
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                backgroundColor: "rgba(255,255,255,0.9)",
+                titleColor: '#6e707e',
+                bodyColor: '#6e707e',
+                borderColor: '#dddfeb',
+                borderWidth: 1,
+                padding: 15,
+                displayColors: true
+            }
+        },
+        cutout: '75%',
+    },
+    });
+
+    // Apply theme on load
+    updateChartTheme(document.body.classList.contains('dark-mode'));
+
+    // --- Camera Logic for Modal ---
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const startBtn = document.getElementById('start-camera');
+    const snapBtn = document.getElementById('snap');
+    const inputField = document.getElementById('photo_base64');
+    const statusBox = document.getElementById('capture-status');
+    const camBox = document.getElementById('cam-box');
+    const countdownNum = document.getElementById('countdown-num');
+    const captureFlash = document.getElementById('capture-flash');
+    let stream = null;
+
+    $('#addStaffModal').on('hidden.bs.modal', function () {
+        if (stream) stream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+        // Reset state
+        camBox.className = 'cam-box mb-2';
+        startBtn.classList.remove('d-none');
+        document.getElementById('camera-overlay').style.display = '';
+        statusBox.innerHTML = '<i class="fas fa-info-circle mr-1"></i> Press "Start Camera" to begin';
+        statusBox.className = 'cam-status-bar text-muted';
+        countdownNum.textContent = '';
+        inputField.value = '';
+        stream = null;
+    });
+
+    let autoDetectInterval = null;
+    let countdownTimer = null;
+
+    startBtn.addEventListener('click', async () => {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    width: { ideal: 640 },
+                    height: { ideal: 480 },
+                    facingMode: "user"
+                }
+            });
+            video.srcObject = stream;
+
+            video.onloadedmetadata = () => {
+                video.play();
+                camBox.classList.add('detecting');
+                statusBox.innerHTML = '<i class="fas fa-search mr-1"></i> Looking for your face...';
+                statusBox.className = 'cam-status-bar text-primary';
+                startBtn.classList.add('d-none');
+                document.getElementById('camera-overlay').style.display = 'none';
+
+                startAutoDetect();
+            };
+        } catch (err) {
+            console.error("Camera Error:", err);
+            statusBox.innerHTML = '<i class="fas fa-exclamation-triangle mr-1"></i> ' + err.message;
+            statusBox.className = 'cam-status-bar text-danger';
+        }
+    });
+
+    function startAutoDetect() {
+        if ('FaceDetector' in window) {
+            const detector = new FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+            autoDetectInterval = setInterval(async () => {
+                if (video.paused || video.ended) return;
+                try {
+                    const faces = await detector.detect(video);
+                    if (faces.length > 0) {
+                        clearInterval(autoDetectInterval);
+                        startCountdown();
+                    }
+                } catch (e) { /* keep trying */ }
+            }, 500);
+        } else {
+            // Fallback for browsers without FaceDetector
+            statusBox.innerHTML = '<i class="fas fa-user-check mr-1"></i> Preparing capture...';
+            setTimeout(() => startCountdown(), 2000);
+        }
+    }
+
+    function startCountdown() {
+        let count = 3;
+        camBox.className = 'cam-box mb-2 countdown';
+        statusBox.innerHTML = '<i class="fas fa-hand-paper mr-1"></i> Hold still!';
+        statusBox.className = 'cam-status-bar text-warning font-weight-bold';
+        countdownNum.textContent = count;
+
+        countdownTimer = setInterval(() => {
+            count--;
+            if (count > 0) {
+                countdownNum.textContent = count;
+            } else {
+                clearInterval(countdownTimer);
+                countdownNum.textContent = '';
+                doCapture();
+            }
+        }, 1000);
+    }
+
+    function doCapture() {
+        if (!stream) return;
+
+        // Flash effect
+        captureFlash.classList.add('flash');
+        setTimeout(() => captureFlash.classList.remove('flash'), 200);
+
+        const context = canvas.getContext('2d');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        inputField.value = canvas.toDataURL('image/jpeg', 0.7);
+
+        video.pause();
+        camBox.className = 'cam-box mb-2 captured';
+        statusBox.innerHTML = '<i class="fas fa-check-circle mr-1"></i> Photo captured — ready to submit!';
+        statusBox.className = 'cam-status-bar text-success font-weight-bold';
+    }
+
+    snapBtn.addEventListener('click', () => {
+        if (autoDetectInterval) clearInterval(autoDetectInterval);
+        if (countdownTimer) clearInterval(countdownTimer);
+        doCapture();
+    });
+
+    // Custom File Input
+    $(".custom-file-input").on("change", function () {
+        var fileName = $(this).val().split("\\").pop();
+        $(this).siblings(".custom-file-label").addClass("selected").html(fileName);
+    });
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* =========================================
+       MODERN DASHBOARD VARIABLES (Human Design)
+       ========================================= */
+    :root {
+        /* Palette Options */
+        --primary-gradient: linear-gradient(135deg, #1a3a4a 0%, #2d6a7a 100%);
+        --success-gradient: linear-gradient(135deg, #2af598 0%, #009efd 100%);
+        --warning-gradient: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+        --danger-gradient: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+
+        --text-main: #2d3748;
+        --text-muted: #718096;
+        --bg-body: #f7fafc;
+        --bg-panel: #ffffff;
+        --border-panel: #e2e8f0;
+    }
+
+    /* DARK MODE VARIABLES */
+    body.dark-mode {
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --bg-body: #0f172a;
+        /* Deep Navy */
+        --bg-panel: #1e293b;
+        /* Slate 800 */
+        --border-panel: #334155;
+    }
+
+    /* =========================================
+       GLOBAL OVERRIDES 
+       ========================================= */
+    body {
+        background-color: var(--bg-body) !important;
+        background: var(--bg-body) !important;
+        /* Override base gradient */
+        color: var(--text-main);
+        transition: background-color 0.4s ease, color 0.3s ease;
+    }
+
+    /* Navbar Override */
+    .navbar {
+        background-color: var(--bg-panel) !important;
+        border-bottom: 1px solid var(--border-panel);
+    }
+
+    .navbar-title {
+        color: var(--text-main) !important;
+    }
+
+    .nav-link {
+        color: var(--text-muted) !important;
+    }
+
+    .nav-link:hover {
+        color: var(--text-main) !important;
+    }
+
+    /* =========================================
+       METRIC CARDS (Glassy & Colorful)
+       ========================================= */
+    .metric-card-modern {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-panel);
+        border-radius: 16px;
+        padding: 1.5rem;
         position: relative;
         overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
     }
-    
-    .dashboard-header::before {
-        content: '';
+
+    .metric-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+
+    .metric-icon-bg {
         position: absolute;
-        top: -50%;
-        right: -20%;
-        width: 400px;
-        height: 400px;
-        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
-        border-radius: 50%;
+        right: -10px;
+        bottom: -10px;
+        font-size: 5rem;
+        opacity: 0.05;
+        transform: rotate(-15deg);
+        color: currentColor;
     }
-    
-    .dashboard-header::after {
-        content: '';
-        position: absolute;
-        bottom: -30%;
-        left: 10%;
-        width: 200px;
-        height: 200px;
-        background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%);
-        border-radius: 50%;
-    }
-    
-    .header-content {
-        position: relative;
-        z-index: 2;
-    }
-    
-    .dashboard-title {
-        font-size: 2.5rem;
-        font-weight: 800;
-        margin-bottom: 5px;
-        letter-spacing: -1px;
-    }
-    
-    .dashboard-subtitle {
-        opacity: 0.8;
-        font-size: 1.1rem;
-    }
-    
-    .header-actions {
-        display: flex;
-        gap: 15px;
-    }
-    
-    .header-btn {
-        padding: 12px 25px;
-        border-radius: 12px;
+
+    .metric-label {
+        font-size: 0.85rem;
         font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 1px;
-        font-size: 0.85rem;
-        transition: all 0.3s ease;
-        border: none;
-        text-decoration: none;
-    }
-    
-    .header-btn-primary {
-        background: white;
-        color: #667eea;
-    }
-    
-    .header-btn-primary:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-        color: #764ba2;
-        text-decoration: none;
-    }
-    
-    .header-btn-secondary {
-        background: rgba(255,255,255,0.2);
-        color: white;
-        backdrop-filter: blur(10px);
-    }
-    
-    .header-btn-secondary:hover {
-        background: rgba(255,255,255,0.3);
-        color: white;
-        text-decoration: none;
-    }
-    
-    /* Stats Cards */
-    .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 20px;
-        margin-bottom: 30px;
-    }
-    
-    .stat-card {
-        background: linear-gradient(145deg, #1e1e2f 0%, #252540 100%);
-        border-radius: 16px;
-        padding: 25px;
-        position: relative;
-        overflow: hidden;
-        border: 1px solid rgba(255,255,255,0.05);
-        transition: all 0.3s ease;
-    }
-    
-    .stat-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 15px 40px rgba(0,0,0,0.3);
-    }
-    
-    .stat-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 3px;
-    }
-    
-    .stat-card.cyan::before { background: linear-gradient(90deg, #00e5ff, #00bcd4); }
-    .stat-card.green::before { background: linear-gradient(90deg, #00ff88, #00cc6a); }
-    .stat-card.purple::before { background: linear-gradient(90deg, #a855f7, #7c3aed); }
-    .stat-card.orange::before { background: linear-gradient(90deg, #ff9500, #ff6b00); }
-    
-    .stat-icon {
-        width: 50px;
-        height: 50px;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.5rem;
-        margin-bottom: 15px;
-    }
-    
-    .stat-card.cyan .stat-icon { background: rgba(0, 229, 255, 0.15); color: #00e5ff; }
-    .stat-card.green .stat-icon { background: rgba(0, 255, 136, 0.15); color: #00ff88; }
-    .stat-card.purple .stat-icon { background: rgba(168, 85, 247, 0.15); color: #a855f7; }
-    .stat-card.orange .stat-icon { background: rgba(255, 149, 0, 0.15); color: #ff9500; }
-    
-    .stat-value {
-        font-size: 2.5rem;
-        font-weight: 800;
-        color: #fff;
-        line-height: 1;
-        margin-bottom: 5px;
-    }
-    
-    .stat-label {
-        color: rgba(255,255,255,0.5);
-        font-size: 0.85rem;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-    }
-    
-    /* Main Content Grid */
-    .content-grid {
-        display: grid;
-        grid-template-columns: 400px 1fr;
-        gap: 30px;
-    }
-    
-    /* Enrollment Card */
-    .enroll-card {
-        background: linear-gradient(145deg, #1e1e2f 0%, #252540 100%);
-        border-radius: 20px;
-        overflow: hidden;
-        border: 1px solid rgba(255,255,255,0.05);
-    }
-    
-    .enroll-header {
-        background: linear-gradient(135deg, #00e5ff 0%, #00bcd4 100%);
-        padding: 25px;
-        color: #000;
-    }
-    
-    .enroll-header h3 {
-        font-weight: 700;
-        margin: 0;
-        font-size: 1.2rem;
-    }
-    
-    .enroll-body {
-        padding: 25px;
-    }
-    
-    .form-group {
-        margin-bottom: 20px;
-    }
-    
-    .form-label {
-        color: rgba(255,255,255,0.6);
-        font-size: 0.85rem;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        margin-bottom: 8px;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        margin-bottom: 0.5rem;
         display: block;
     }
-    
-    .form-input {
-        width: 100%;
-        padding: 14px 18px;
-        background: rgba(0,0,0,0.3);
-        border: 2px solid rgba(255,255,255,0.1);
-        border-radius: 12px;
-        color: #fff;
-        font-size: 1rem;
-        transition: all 0.3s ease;
+
+    .metric-value-big {
+        font-size: 2.25rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--text-main);
     }
-    
-    .form-input:focus {
-        outline: none;
-        border-color: #00e5ff;
-        background: rgba(0, 229, 255, 0.05);
+
+    /* Specific Accents */
+    .metric-purple {
+        border-left: 4px solid #667eea;
+        color: #667eea;
     }
-    
-    .form-input::placeholder {
-        color: rgba(255,255,255,0.3);
+
+    .metric-green {
+        border-left: 4px solid #2af598;
+        color: #009efd;
     }
-    
-    .photo-tabs {
-        display: flex;
-        gap: 10px;
-        margin-bottom: 20px;
+
+    /* Gradient feel text */
+    .metric-orange {
+        border-left: 4px solid #f6d365;
+        color: #fda085;
     }
-    
-    .photo-tab {
-        flex: 1;
-        padding: 12px;
-        background: rgba(255,255,255,0.05);
-        border: 2px solid transparent;
-        border-radius: 10px;
-        color: rgba(255,255,255,0.6);
-        cursor: pointer;
-        text-align: center;
-        transition: all 0.3s ease;
-        font-weight: 500;
+
+    .metric-red {
+        border-left: 4px solid #ff9a9e;
+        color: #ff6b6b;
     }
-    
-    .photo-tab.active {
-        border-color: #00e5ff;
-        color: #00e5ff;
-        background: rgba(0, 229, 255, 0.1);
+
+    /* Dark Mode Text Fixes for cards */
+    body.dark-mode .metric-value-big {
+        color: #f1f5f9;
     }
-    
-    .photo-tab:hover:not(.active) {
-        background: rgba(255,255,255,0.1);
+
+    body.dark-mode .metric-label {
+        color: #94a3b8;
     }
-    
-    .photo-preview {
-        width: 100%;
-        height: 200px;
-        background: rgba(0,0,0,0.3);
-        border: 2px dashed rgba(255,255,255,0.1);
-        border-radius: 12px;
+
+    body.dark-mode .metric-icon-bg {
+        opacity: 0.1;
+    }
+
+    /* =========================================
+       GLASS PANELS (Main Content)
+       ========================================= */
+    .modern-panel {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-panel);
+        border-radius: 16px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        margin-bottom: 2rem;
+    }
+
+    .modern-panel-header {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid var(--border-panel);
         display: flex;
         align-items: center;
-        justify-content: center;
-        flex-direction: column;
-        color: rgba(255,255,255,0.4);
-        margin-bottom: 20px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-    }
-    
-    .photo-preview:hover {
-        border-color: #00e5ff;
-        color: #00e5ff;
-    }
-    
-    .photo-preview i {
-        font-size: 3rem;
-        margin-bottom: 10px;
-    }
-    
-    .enroll-btn {
-        width: 100%;
-        padding: 16px;
-        background: linear-gradient(135deg, #00e5ff 0%, #00bcd4 100%);
-        border: none;
-        border-radius: 12px;
-        color: #000;
-        font-weight: 700;
-        font-size: 1rem;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-    }
-    
-    .enroll-btn:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 30px rgba(0, 229, 255, 0.3);
-    }
-    
-    /* Staff Table */
-    .staff-card {
-        background: linear-gradient(145deg, #1e1e2f 0%, #252540 100%);
-        border-radius: 20px;
-        overflow: hidden;
-        border: 1px solid rgba(255,255,255,0.05);
-    }
-    
-    .staff-header {
-        padding: 25px;
-        border-bottom: 1px solid rgba(255,255,255,0.05);
-        display: flex;
         justify-content: space-between;
+    }
+
+    .modern-panel-title {
+        font-weight: 700;
+        font-size: 1.1rem;
+        margin: 0;
+        color: var(--text-main);
+    }
+
+    .modern-panel-body {
+        padding: 1.5rem;
+    }
+
+    /* Dark Mode Table Fixes */
+    body.dark-mode .table {
+        color: var(--text-muted);
+    }
+
+    body.dark-mode .table th {
+        background-color: rgba(255, 255, 255, 0.03);
+        border-color: var(--border-panel);
+        color: var(--text-main);
+    }
+
+    body.dark-mode .table td {
+        border-color: var(--border-panel);
+    }
+
+    body.dark-mode .table-hover tbody tr:hover {
+        background-color: rgba(255, 255, 255, 0.02);
+    }
+
+    /* =========================================
+       TOGGLE SWITCH (No more red button)
+       ========================================= */
+    .theme-switch-wrapper {
+        display: flex;
         align-items: center;
     }
-    
-    .staff-header h3 {
-        color: #fff;
-        font-weight: 700;
-        margin: 0;
-    }
-    
-    .staff-search {
-        padding: 10px 15px;
-        background: rgba(0,0,0,0.3);
-        border: 1px solid rgba(255,255,255,0.1);
-        border-radius: 10px;
-        color: #fff;
-        width: 250px;
-    }
-    
-    .staff-table {
-        width: 100%;
-    }
-    
-    .staff-table th {
-        padding: 15px 20px;
-        text-align: left;
-        color: rgba(255,255,255,0.5);
-        font-size: 0.8rem;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        font-weight: 600;
-        background: rgba(0,0,0,0.2);
-    }
-    
-    .staff-table td {
-        padding: 18px 20px;
-        border-bottom: 1px solid rgba(255,255,255,0.03);
-        color: #fff;
-    }
-    
-    .staff-table tr:hover td {
-        background: rgba(255,255,255,0.02);
-    }
-    
-    .staff-name {
-        font-weight: 600;
-        font-size: 1rem;
-    }
-    
-    .staff-id {
-        color: #00e5ff;
-        font-weight: 700;
-        font-family: 'Courier New', monospace;
-    }
-    
-    .staff-role {
+
+    .theme-switch {
         display: inline-block;
-        padding: 5px 12px;
-        background: rgba(168, 85, 247, 0.15);
-        color: #a855f7;
-        border-radius: 20px;
-        font-size: 0.8rem;
-        font-weight: 500;
+        height: 34px;
+        position: relative;
+        width: 60px;
     }
-    
-    .staff-date {
-        color: rgba(255,255,255,0.5);
-        font-size: 0.9rem;
+
+    .theme-switch input {
+        display: none;
     }
-    
-    .empty-state {
-        text-align: center;
-        padding: 60px;
-        color: rgba(255,255,255,0.4);
+
+    .slider {
+        background-color: #ccc;
+        bottom: 0;
+        cursor: pointer;
+        left: 0;
+        position: absolute;
+        right: 0;
+        top: 0;
+        transition: .4s;
+        border-radius: 34px;
     }
-    
-    .empty-state i {
-        font-size: 4rem;
-        margin-bottom: 20px;
-        opacity: 0.5;
+
+    .slider:before {
+        background-color: #fff;
+        bottom: 4px;
+        content: "";
+        height: 26px;
+        left: 4px;
+        position: absolute;
+        transition: .4s;
+        width: 26px;
+        border-radius: 50%;
     }
-    
-    /* Responsive */
-    @media (max-width: 1200px) {
-        .stats-grid {
-            grid-template-columns: repeat(2, 1fr);
-        }
-        .content-grid {
-            grid-template-columns: 1fr;
-        }
+
+    input:checked+.slider {
+        background-color: #667eea;
     }
-    
-    @media (max-width: 768px) {
-        .stats-grid {
-            grid-template-columns: 1fr;
-        }
-        .header-actions {
-            flex-direction: column;
-        }
+
+    input:checked+.slider:before {
+        transform: translateX(26px);
+    }
+
+    .slider-icon {
+        position: absolute;
+        top: 8px;
+        font-size: 14px;
+        color: white;
+        transition: opacity 0.3s;
+    }
+
+    .icon-sun {
+        left: 8px;
+        opacity: 0;
+    }
+
+    .icon-moon {
+        right: 8px;
+        opacity: 1;
+    }
+
+    input:checked+.slider .icon-sun {
+        opacity: 1;
+    }
+
+    input:checked+.slider .icon-moon {
+        opacity: 0;
+    }
+
+    /* =========================================
+       UTILITIES
+       ========================================= */
+    .dashboard-title-modern {
+        font-size: 1.75rem;
+        font-weight: 800;
+        color: var(--text-main);
+        letter-spacing: -0.025em;
+    }
+
+    .dashboard-subtitle {
+        color: var(--text-muted);
+        font-size: 0.95rem;
+    }
+
+    /* Dropdown overrides */
+    body.dark-mode .dropdown-menu {
+        background: var(--bg-panel);
+        border-color: var(--border-panel);
+    }
+
+    body.dark-mode .dropdown-item {
+        color: var(--text-muted);
+    }
+
+    body.dark-mode .dropdown-item:hover {
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-main);
+    }
+
+    /* FIX: Table Background in Dark Mode */
+    body.dark-mode .table {
+        background-color: var(--bg-panel) !important;
+        /* Override _base.html white background */
+        color: var(--text-muted);
+    }
+
+    /* Staff Name Specific Color Control */
+    .staff-name-text {
+        font-weight: 600;
+        color: var(--text-main);
+    }
+
+    /* Kiosk Button Visibility Fix */
+    .btn-kiosk-mode {
+        color: #f6d365;
+        border-color: #f6d365;
+    }
+
+    .btn-kiosk-mode:hover {
+        background-color: #f6d365;
+        color: #fff;
     }
 </style>
-
-<div class="dashboard-container">
-    <!-- Header -->
-    <div class="dashboard-header">
-        <div class="header-content d-flex justify-content-between align-items-center flex-wrap">
-            <div>
-                <h1 class="dashboard-title">Admin Dashboard</h1>
-                <p class="dashboard-subtitle">Staff Management & Attendance Overview</p>
-            </div>
-            <div class="header-actions">
-                <a href="{{ url_for('attendance.kiosk') }}" class="header-btn header-btn-primary">
-                    <i class="fas fa-camera"></i> Live Kiosk
-                </a>
-                <a href="{{ url_for('admin.download_report') }}" class="header-btn header-btn-secondary">
-                    <i class="fas fa-download"></i> Export Report
-                </a>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Stats Grid -->
-    <div class="stats-grid">
-        <div class="stat-card cyan">
-            <div class="stat-icon"><i class="fas fa-users"></i></div>
-            <div class="stat-value">{{ users|length }}</div>
-            <div class="stat-label">Total Staff</div>
-        </div>
-        <div class="stat-card green">
-            <div class="stat-icon"><i class="fas fa-user-check"></i></div>
-            <div class="stat-value" id="today-present">{{ today_present }}</div>
-            <div class="stat-label">Present Today</div>
-        </div>
-        <div class="stat-card purple">
-            <div class="stat-icon"><i class="fas fa-brain"></i></div>
-            <div class="stat-value">AI</div>
-            <div class="stat-label">Recognition Engine</div>
-        </div>
-        <div class="stat-card orange">
-            <div class="stat-icon"><i class="fas fa-server"></i></div>
-            <div class="stat-value">LIVE</div>
-            <div class="stat-label">System Status</div>
-        </div>
-    </div>
-    
-    <!-- Main Content -->
-    <div class="content-grid">
-        <!-- Enrollment Form -->
-        <div class="enroll-card">
-            <div class="enroll-header">
-                <h3><i class="fas fa-user-plus"></i> Enroll New Staff</h3>
-            </div>
-            <div class="enroll-body">
-                <form action="{{ url_for('admin.add_staff') }}" method="POST" enctype="multipart/form-data" id="enrollForm">
-                    <div class="form-group">
-                        <label class="form-label">Full Name</label>
-                        <input type="text" name="name" class="form-input" placeholder="Enter staff name" required>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-label">Position / Role</label>
-                        <input type="text" name="position" class="form-input" placeholder="e.g., Professor, Admin" required>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-label">Face Photo</label>
-                        <div class="photo-tabs">
-                            <div class="photo-tab active" data-method="upload" onclick="switchPhotoMethod('upload')">
-                                <i class="fas fa-upload"></i> Upload
-                            </div>
-                            <div class="photo-tab" data-method="camera" onclick="switchPhotoMethod('camera')">
-                                <i class="fas fa-camera"></i> Camera
-                            </div>
-                        </div>
-                        
-                        <div id="upload-section">
-                            <label class="photo-preview" for="photo-input">
-                                <i class="fas fa-cloud-upload-alt"></i>
-                                <span>Click to upload photo</span>
-                            </label>
-                            <input type="file" name="photo" id="photo-input" accept="image/*" style="display: none;">
-                        </div>
-                        
-                        <div id="camera-section" style="display: none;">
-                            <div class="photo-preview" onclick="openCameraModal()" id="camera-preview" style="cursor: pointer; position: relative;">
-                                <i class="fas fa-video" style="font-size: 2.5rem;"></i>
-                                <span>Click to open camera</span>
-                                <small style="display: block; margin-top: 10px; color: rgba(255,255,255,0.4);">Live face detection enabled</small>
-                            </div>
-                            <input type="hidden" id="captured_image_data" name="photo_base64">
-                        </div>
-                    </div>
-                    
-                    <button type="submit" class="enroll-btn">
-                        <i class="fas fa-check"></i> Enroll Staff Member
-                    </button>
-                </form>
-            </div>
-        </div>
-        
-        <!-- Staff List -->
-        <div class="staff-card">
-            <div class="staff-header">
-                <h3><i class="fas fa-users-cog"></i> Enrolled Staff</h3>
-                <input type="text" class="staff-search" placeholder="Search staff..." id="staffSearch">
-            </div>
-            
-            <table class="staff-table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Role</th>
-                        <th>Enrolled</th>
-                    </tr>
-                </thead>
-                <tbody id="staffTableBody">
-                    {% for user in users %}
-                    <tr>
-                        <td class="staff-id">#{{ user.id }}</td>
-                        <td class="staff-name">{{ user.name }}</td>
-                        <td><span class="staff-role">{{ user.position }}</span></td>
-                        <td class="staff-date">{{ user.created_at.strftime('%b %d, %Y') }}</td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="4">
-                            <div class="empty-state">
-                                <i class="fas fa-user-slash"></i>
-                                <p>No staff enrolled yet</p>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
-<!-- Camera Modal -->
-<div class="modal fade" id="cameraModal" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
-        <div class="modal-content" style="background: #0f0f1a; border: none; border-radius: 20px; overflow: hidden;">
-            <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 15px 20px;">
-                <h5 class="modal-title text-white"><i class="fas fa-camera mr-2"></i> Capture Face Photo</h5>
-                <button type="button" class="close text-white" data-dismiss="modal" style="opacity: 1; text-shadow: none;">&times;</button>
-            </div>
-            <div class="modal-body" style="position: relative; background: #000; padding: 0; margin: 0; border: none; overflow: hidden; height: 400px;">
-                <!-- Video Element -->
-                <video id="register-video" autoplay playsinline muted style="width: 100%; height: 100%; object-fit: cover; display: block; background: #000; border: none; transform: scaleX(-1);"></video>
-                <canvas id="register-canvas" style="display: none;"></canvas>
-                
-                <!-- Face Guide Overlay -->
-                <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; display: flex; align-items: center; justify-content: center;">
-                    <div id="face-guide" style="width: 180px; height: 230px; border: 3px dashed rgba(0,229,255,0.6); border-radius: 50% 50% 45% 45%;"></div>
-                </div>
-                
-                <!-- Corner Brackets -->
-                <div style="position: absolute; top: 15px; left: 15px; width: 35px; height: 35px; border-left: 3px solid #00e5ff; border-top: 3px solid #00e5ff; pointer-events: none;"></div>
-                <div style="position: absolute; top: 15px; right: 15px; width: 35px; height: 35px; border-right: 3px solid #00e5ff; border-top: 3px solid #00e5ff; pointer-events: none;"></div>
-                <div style="position: absolute; bottom: 60px; left: 15px; width: 35px; height: 35px; border-left: 3px solid #00e5ff; border-bottom: 3px solid #00e5ff; pointer-events: none;"></div>
-                <div style="position: absolute; bottom: 60px; right: 15px; width: 35px; height: 35px; border-right: 3px solid #00e5ff; border-bottom: 3px solid #00e5ff; pointer-events: none;"></div>
-                
-                <!-- Status Bar -->
-                <div style="position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.95)); padding: 30px 20px 12px; text-align: center; pointer-events: none;">
-                    <div id="status-text" style="color: #00e5ff; font-size: 0.95rem; font-weight: 600; letter-spacing: 1px; pointer-events: auto; cursor: pointer;" onclick="startCamera()">
-                        <i class="fas fa-circle-notch fa-spin"></i> Click here if camera doesn't start...
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer" style="background: #1a1a2e; padding: 20px; border: none; justify-content: center;">
-                <button type="button" class="btn" style="background: rgba(255,255,255,0.1); color: #fff; padding: 12px 30px; border-radius: 10px; margin-right: 15px; border: none;" data-dismiss="modal">
-                    <i class="fas fa-times"></i> Cancel
-                </button>
-                <button type="button" id="capture-btn" class="btn" style="background: linear-gradient(135deg, #00e5ff, #00b8d4); color: #000; font-weight: 600; padding: 12px 40px; border-radius: 10px; border: none;" onclick="capturePhoto()">
-                    <i class="fas fa-camera"></i> Capture Photo
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-// Photo method toggle
-function switchPhotoMethod(method) {
-    document.querySelectorAll('.photo-tab').forEach(t => t.classList.remove('active'));
-    document.querySelector(`.photo-tab[data-method="${method}"]`).classList.add('active');
-    document.getElementById('upload-section').style.display = method === 'upload' ? 'block' : 'none';
-    document.getElementById('camera-section').style.display = method === 'camera' ? 'block' : 'none';
-}
-
-// File upload preview
-document.getElementById('photo-input').addEventListener('change', function(e) {
-    if (e.target.files && e.target.files[0]) {
-        const reader = new FileReader();
-        reader.onload = function(ev) {
-            document.querySelector('#upload-section .photo-preview').innerHTML = 
-                `<img src="${ev.target.result}" style="max-height: 100%; max-width: 100%; border-radius: 8px;">`;
-        };
-        reader.readAsDataURL(e.target.files[0]);
-    }
-});
-
-// Camera variables
-let regStream = null;
-
-function openCameraModal() {
-    $('#cameraModal').modal('show');
-}
-
-function updateStatus(message, color) {
-    const statusEl = document.getElementById('status-text');
-    const guideEl = document.getElementById('face-guide');
-    if (statusEl) {
-        statusEl.innerHTML = message;
-        statusEl.style.color = color;
-    }
-    if (guideEl) {
-        guideEl.style.borderColor = color;
-    }
-}
-
-function startCamera() {
-    const video = document.getElementById('register-video');
-    if (!video) return;
-    
-    updateStatus('<i class="fas fa-circle-notch fa-spin"></i> Starting camera...', '#00e5ff');
-    
-    // Stop any existing stream first
-    if (regStream) {
-        regStream.getTracks().forEach(track => track.stop());
-        regStream = null;
-    }
-    
-    // Request camera access
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        navigator.mediaDevices.getUserMedia({ 
-            video: { 
-                width: { ideal: 1280 },
-                height: { ideal: 720 },
-                facingMode: "user"
-            },
-            audio: false
-        })
-        .then(function(stream) {
-            regStream = stream;
-            video.srcObject = stream;
-            video.onloadedmetadata = function() {
-                video.play();
-                updateStatus('<i class="fas fa-check-circle"></i> Camera ready - Position your face', '#00ff88');
-            };
-        })
-        .catch(function(err) {
-            console.error('Camera error:', err);
-            updateStatus('<i class="fas fa-exclamation-triangle"></i> ' + err.message, '#ff6b6b');
-        });
-    } else {
-        updateStatus('<i class="fas fa-exclamation-triangle"></i> Camera not supported', '#ff6b6b');
-    }
-}
-
-function stopCamera() {
-    const video = document.getElementById('register-video');
-    if (regStream) {
-        regStream.getTracks().forEach(function(track) {
-            track.stop();
-        });
-        regStream = null;
-    }
-    if (video) {
-        video.srcObject = null;
-    }
-}
-
-// Start camera when modal opens - multiple methods for reliability
-function openCameraModal() {
-    $('#cameraModal').modal('show');
-    // Start camera after a short delay to ensure modal is visible
-    setTimeout(startCamera, 300);
-}
-
-// Also bind to Bootstrap modal events
-$(document).ready(function() {
-    $('#cameraModal').on('shown.bs.modal', function() {
-        if (!regStream) {
-            startCamera();
-        }
-    });
-    
-    $('#cameraModal').on('hidden.bs.modal', function() {
-        stopCamera();
-    });
-});
-
-// Fallback: Add click handler to video area to start camera manually
-document.addEventListener('DOMContentLoaded', function() {
-    const video = document.getElementById('register-video');
-    if (video) {
-        video.addEventListener('click', function() {
-            if (!regStream) {
-                startCamera();
-            }
-        });
-    }
-});
-
-function capturePhoto() {
-    const video = document.getElementById('register-video');
-    const canvas = document.getElementById('register-canvas');
-    
-    if (!video.srcObject) {
-        alert('Camera not ready. Please wait for camera to start.');
-        return;
-    }
-    
-    // Set canvas size to video size
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
-    
-    // Draw video frame to canvas
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    
-    // Get image as base64
-    const dataURL = canvas.toDataURL('image/jpeg', 0.9);
-    
-    // Store in hidden input
-    document.getElementById('captured_image_data').value = dataURL;
-    
-    // Update preview in form
-    const preview = document.getElementById('camera-preview');
-    preview.innerHTML = `
-        <img src="${dataURL}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;">
-        <div style="position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); 
-             background: rgba(0,255,136,0.2); color: #00ff88; padding: 5px 15px; border-radius: 15px; font-size: 0.75rem; white-space: nowrap;">
-            <i class="fas fa-check"></i> Photo captured
-        </div>
-    `;
-    preview.style.padding = '0';
-    
-    // Close modal
-    $('#cameraModal').modal('hide');
-}
-
-// Staff search
-document.getElementById('staffSearch').addEventListener('input', function(e) {
-    const search = e.target.value.toLowerCase();
-    document.querySelectorAll('#staffTableBody tr').forEach(row => {
-        const text = row.textContent.toLowerCase();
-        row.style.display = text.includes(search) ? '' : 'none';
-    });
-});
-</script>
 {% endblock %}

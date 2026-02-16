@@ -10,26 +10,28 @@
             </div>
             <div class="card-body">
                 <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="form-group">
-                        <label><i class="fas fa-user"></i> Username</label>
+                        <label><i class="fas fa-user"></i> Name</label>
                         <input type="text" name="username" class="form-control" required autofocus>
                     </div>
-                    
+
                     <div class="form-group">
-                        <label><i class="fas fa-lock"></i> Password</label>
-                        <input type="password" name="password" class="form-control" required>
+                        <label><i class="fas fa-lock"></i> PIN</label>
+                        <input type="password" name="pin" class="form-control" inputmode="numeric" pattern="[0-9]*"
+                            placeholder="Leave blank if no PIN set">
                     </div>
-                    
+
                     <button type="submit" class="btn btn-primary btn-block">
                         <i class="fas fa-sign-in-alt"></i> Login
                     </button>
                 </form>
-                
+
                 <hr>
-                
+
                 <div class="text-center">
                     <p class="mb-0">
-                        <a href="{{ url_for('admin_login') }}">Admin Login</a>
+                        <a href="{{ url_for('admin.login') }}">Admin Login</a>
                     </p>
                 </div>
             </div>

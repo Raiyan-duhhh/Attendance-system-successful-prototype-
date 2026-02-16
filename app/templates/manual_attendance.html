@@ -1,138 +1,220 @@
 {% extends "_base.html" %}
-{% block title %}Manual Attendance{% endblock %}
+{% block title %}Manual Attendance Entry{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --page-bg: #ffffff;
+        --page-surface: #f8fafc;
+        --page-border: #e2e8f0;
+        --page-text: #1e293b;
+        --page-text2: #64748b;
+        --page-input-bg: #ffffff;
+    }
+
+    body.dark-mode {
+        --page-bg: #1e293b;
+        --page-surface: #0f172a;
+        --page-border: #334155;
+        --page-text: #f8fafc;
+        --page-text2: #94a3b8;
+        --page-input-bg: #0f172a;
+    }
+
+    .page-hero {
+        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a78bfa 100%);
+        border-radius: 16px;
+        padding: 28px 32px;
+        color: white;
+        margin-bottom: 28px;
+        box-shadow: 0 8px 32px rgba(99, 102, 241, 0.25);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .page-hero::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -15%;
+        width: 260px;
+        height: 260px;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
+        border-radius: 50%;
+    }
+
+    .page-hero h2 {
+        font-weight: 700;
+        font-size: 1.6rem;
+        margin-bottom: 4px;
+        color: white !important;
+    }
+
+    .page-hero p {
+        opacity: 0.85;
+        font-size: 0.92rem;
+        margin: 0;
+    }
+
+    .btn-hero-back {
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: white;
+        border-radius: 10px;
+        padding: 8px 20px;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .btn-hero-back:hover {
+        background: rgba(255, 255, 255, 0.25);
+        color: white;
+        text-decoration: none;
+    }
+
+    .form-panel {
+        background: var(--page-bg);
+        border: 1px solid var(--page-border);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+        max-width: 560px;
+        margin: 0 auto;
+    }
+
+    .form-panel-header {
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        padding: 16px 24px;
+        color: white;
+        font-weight: 700;
+        font-size: 1.05rem;
+    }
+
+    .form-panel-body {
+        padding: 28px;
+    }
+
+    .fm-label {
+        font-weight: 600;
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--page-text2);
+        margin-bottom: 6px;
+        display: block;
+    }
+
+    .fm-input {
+        background: var(--page-input-bg) !important;
+        border: 2px solid var(--page-border) !important;
+        color: var(--page-text) !important;
+        border-radius: 10px !important;
+        padding: 10px 14px;
+        width: 100%;
+    }
+
+    .fm-input:focus {
+        border-color: #8b5cf6 !important;
+        box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15) !important;
+    }
+
+    .btn-submit {
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        border: none;
+        color: white;
+        font-weight: 700;
+        padding: 13px 32px;
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.25s;
+        box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        width: 100%;
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        color: white;
+    }
+
+    .form-icon {
+        color: var(--page-text2);
+        margin-right: 6px;
+    }
+
+    .form-divider {
+        border: none;
+        border-top: 1px solid var(--page-border);
+        margin: 20px 0;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <div class="row">
-        <div class="col-md-12">
-            <h2><i class="fas fa-hand-paper"></i> Manual Attendance Entry</h2>
-            <p class="text-muted">Add or override attendance records manually</p>
-        </div>
-    </div>
 
-    <!-- Add Manual Attendance -->
-    <div class="card mt-4 mb-4">
-        <div class="card-header bg-primary text-white">
-            <h4><i class="fas fa-plus-circle"></i> Add Manual Attendance</h4>
+<div class="page-hero">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h2><i class="fas fa-pen-alt mr-2"></i>Manual Attendance</h2>
+            <p>Record attendance manually for any staff member</p>
         </div>
-        <div class="card-body">
-            <form method="POST">
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label>Select Staff *</label>
-                            <select name="staff_id" class="form-control" required>
-                                <option value="">-- Choose Staff --</option>
-                                {% for staff in staff_list %}
-                                <option value="{{ staff.id }}">{{ staff.full_name }} ({{ staff.username }})</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="form-group">
-                            <label>Date *</label>
-                            <input type="date" name="date" class="form-control" 
-                                   value="{{ now().strftime('%Y-%m-%d') }}" required>
-                        </div>
-                    </div>
-                    <div class="col-md-2">
-                        <div class="form-group">
-                            <label>Check-In Time</label>
-                            <input type="time" name="check_in_time" class="form-control" value="09:00">
-                        </div>
-                    </div>
-                    <div class="col-md-2">
-                        <div class="form-group">
-                            <label>Check-Out Time</label>
-                            <input type="time" name="check_out_time" class="form-control" value="16:30">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col-md-3">
-                        <div class="form-group">
-                            <label>Attendance Type *</label>
-                            <select name="attendance_type" class="form-control" required>
-                                <option value="full_day">Full Day</option>
-                                <option value="half_day">Half Day</option>
-                                <option value="absent">Absent</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-9">
-                        <div class="form-group">
-                            <label>Notes / Reason</label>
-                            <input type="text" name="notes" class="form-control" 
-                                   placeholder="e.g., Sick leave, Official duty, Medical emergency">
-                        </div>
-                    </div>
-                </div>
-
-                <button type="submit" class="btn btn-primary btn-lg">
-                    <i class="fas fa-save"></i> Add Manual Attendance
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Info Box -->
-    <div class="alert alert-info">
-        <h5><i class="fas fa-info-circle"></i> Use Cases for Manual Attendance:</h5>
-        <ul class="mb-0">
-            <li><strong>Sick Leave:</strong> Staff is on sick leave but should be marked present</li>
-            <li><strong>Official Duty:</strong> Staff is on official work outside college</li>
-            <li><strong>System Issues:</strong> Face recognition failed or system was down</li>
-            <li><strong>Corrections:</strong> Fix wrong attendance records</li>
-            <li><strong>Late Submission:</strong> Faculty forgot to mark attendance on time</li>
-        </ul>
-    </div>
-
-    <!-- Quick Actions -->
-    <div class="card">
-        <div class="card-header bg-dark text-white">
-            <h5><i class="fas fa-bolt"></i> Quick Actions</h5>
-        </div>
-        <div class="card-body">
-            <div class="row">
-                <div class="col-md-4">
-                    <button class="btn btn-success btn-block" onclick="fillFullDay()">
-                        <i class="fas fa-check-circle"></i> Full Day (9:00 AM - 4:30 PM)
-                    </button>
-                </div>
-                <div class="col-md-4">
-                    <button class="btn btn-warning btn-block" onclick="fillHalfDay()">
-                        <i class="fas fa-clock"></i> Half Day (9:00 AM - 1:00 PM)
-                    </button>
-                </div>
-                <div class="col-md-4">
-                    <button class="btn btn-danger btn-block" onclick="fillAbsent()">
-                        <i class="fas fa-times-circle"></i> Mark Absent
-                    </button>
-                </div>
-            </div>
-        </div>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn-hero-back">
+            <i class="fas fa-arrow-left mr-1"></i> Dashboard
+        </a>
     </div>
 </div>
 
-<script>
-function fillFullDay() {
-    document.querySelector('input[name="check_in_time"]').value = '09:00';
-    document.querySelector('input[name="check_out_time"]').value = '16:30';
-    document.querySelector('select[name="attendance_type"]').value = 'full_day';
-}
+<div class="form-panel">
+    <div class="form-panel-header">
+        <i class="fas fa-clipboard-check mr-2"></i> New Attendance Entry
+    </div>
+    <div class="form-panel-body">
+        <form method="POST" action="{{ url_for('admin.manual_attendance') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-function fillHalfDay() {
-    document.querySelector('input[name="check_in_time"]').value = '09:00';
-    document.querySelector('input[name="check_out_time"]').value = '13:00';
-    document.querySelector('select[name="attendance_type"]').value = 'half_day';
-}
+            <div class="form-group">
+                <label class="fm-label"><i class="fas fa-user form-icon"></i>Staff Member</label>
+                <select class="form-control fm-input custom-select" id="user_id" name="user_id" required>
+                    <option value="" disabled selected>— Select a staff member —</option>
+                    {% for user in users %}
+                    <option value="{{ user.id }}">{{ user.name }}{% if user.position %} ({{ user.position }}){% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
 
-function fillAbsent() {
-    document.querySelector('input[name="check_in_time"]').value = '';
-    document.querySelector('input[name="check_out_time"]').value = '';
-    document.querySelector('select[name="attendance_type"]').value = 'absent';
-}
-</script>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="fm-label"><i class="fas fa-calendar-alt form-icon"></i>Date</label>
+                        <input type="date" class="form-control fm-input" id="date" name="date" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="fm-label"><i class="fas fa-clock form-icon"></i>Time</label>
+                        <input type="time" class="form-control fm-input" id="time" name="time" required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="fm-label"><i class="fas fa-tag form-icon"></i>Status</label>
+                <select class="form-control fm-input custom-select" id="status" name="status" required>
+                    <option value="On Time">✅ Present (On Time)</option>
+                    <option value="Late">⏰ Late</option>
+                    <option value="Grace Period">🕐 Grace Period</option>
+                    <option value="Excused">📋 Excused</option>
+                </select>
+            </div>
+
+            <hr class="form-divider">
+
+            <button type="submit" class="btn-submit">
+                <i class="fas fa-check mr-2"></i> Record Attendance
+            </button>
+        </form>
+    </div>
+</div>
+
 {% endblock %}

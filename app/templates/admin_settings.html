@@ -1,0 +1,155 @@
+{% extends "_base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Header -->
+            <div class="d-flex align-items-center mb-4">
+                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary mr-3">
+                    <i class="fas fa-arrow-left"></i>
+                </a>
+                <h2 class="mb-0"><i class="fas fa-cog mr-2"></i>Time Settings</h2>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="close" data-dismiss="alert">&times;</button>
+            </div>
+            {% endfor %}
+            {% endwith %}
+
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <!-- Morning Section -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h6 class="mb-0"><i class="fas fa-sun mr-2"></i>Morning — Check-In</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3">
+                            Staff arriving <strong>before College Start</strong> are marked <span
+                                class="badge badge-success">On Time</span>.
+                            Between <strong>College Start</strong> and <strong>Grace End</strong> → <span
+                                class="badge badge-warning text-dark">Grace Period</span>.
+                            After <strong>Grace End</strong> → <span class="badge badge-danger">Late</span>.
+                        </p>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="college_start"><strong>College Start Time</strong></label>
+                                    <input type="time" class="form-control" id="college_start" name="college_start"
+                                        value="{{ settings.college_start }}">
+                                    <small class="form-text text-muted">On Time cutoff (default 09:30)</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="grace_end"><strong>Grace Period Ends</strong></label>
+                                    <input type="time" class="form-control" id="grace_end" name="grace_end"
+                                        value="{{ settings.grace_end }}">
+                                    <small class="form-text text-muted">After this → Late (default 09:45)</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lunch Section -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="mb-0"><i class="fas fa-utensils mr-2"></i>Lunch Break</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3">Informational — displayed on reports. Check-out is not blocked
+                            during lunch.</p>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="lunch_start"><strong>Lunch Start</strong></label>
+                                    <input type="time" class="form-control" id="lunch_start" name="lunch_start"
+                                        value="{{ settings.lunch_start }}">
+                                    <small class="form-text text-muted">Default 13:00</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="lunch_end"><strong>Lunch End</strong></label>
+                                    <input type="time" class="form-control" id="lunch_end" name="lunch_end"
+                                        value="{{ settings.lunch_end }}">
+                                    <small class="form-text text-muted">Default 13:40</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Evening Section -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h6 class="mb-0"><i class="fas fa-moon mr-2"></i>Evening — Check-Out</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3">
+                            Staff leaving <strong>before College End</strong> → <span
+                                class="badge badge-warning text-dark">Left Early</span>.
+                            Between <strong>College End</strong> and <strong>Extended End</strong> → <span
+                                class="badge badge-success">On Time</span>.
+                            After <strong>Extended End</strong> → <span class="badge badge-info">Extended</span> (exams,
+                            events, etc.).
+                        </p>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="college_end"><strong>College End Time</strong></label>
+                                    <input type="time" class="form-control" id="college_end" name="college_end"
+                                        value="{{ settings.college_end }}">
+                                    <small class="form-text text-muted">Normal day ends (default 16:10)</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="extended_end"><strong>Extended End Time</strong></label>
+                                    <input type="time" class="form-control" id="extended_end" name="extended_end"
+                                        value="{{ settings.extended_end }}">
+                                    <small class="form-text text-muted">Latest expected departure (default
+                                        17:00)</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Section -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-secondary text-white">
+                        <h6 class="mb-0"><i class="fas fa-cogs mr-2"></i>System</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3">
+                            Minimum time gap before the camera can check someone out after check-in.
+                        </p>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="min_checkout_gap"><strong>Min Checkout Gap (minutes)</strong></label>
+                                    <input type="number" class="form-control" id="min_checkout_gap"
+                                        name="min_checkout_gap" value="{{ settings.min_checkout_gap }}" min="1"
+                                        max="480">
+                                    <small class="form-text text-muted">Default 30 minutes</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block mb-4">
+                    <i class="fas fa-save mr-2"></i>Save Settings
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -4,10 +4,14 @@ import base64
 import face_recognition
 from datetime import datetime, date
 from flask import Blueprint, render_template, request, jsonify
-from app import db
-from app.models.user import User, Encoding, Attendance
+from flask_wtf.csrf import CSRFProtect
+from app import db, csrf
+from app.models.user import User, Encoding, Attendance, Settings, Holiday
 
 attendance_bp = Blueprint('attendance', __name__)
+
+# Exempt API endpoints from CSRF (they use JS fetch, not HTML forms)
+csrf.exempt(attendance_bp)
 
 # --- In-Memory Cache for Face Encodings (Critical for Performance) ---
 # Structure: { user_id: [encoding_1, encoding_2, ...], ... }
@@ -72,31 +76,36 @@ def process_frame():
     except Exception as e:
         return jsonify(status="error", message="Failed to decode image"), 400
 
-    # 2. Optimization: Use full resolution for better accuracy
-    # small_frame = cv2.resize(frame, (0, 0), fx=0.5, fy=0.5) 
-    # Using full frame instead of resizing for maximum accuracy
-    # Ensure C-contiguous array for dlib compatibility
-    rgb_frame = np.ascontiguousarray(frame[:, :, ::-1])
+    # 2. Optimization: Resize frame of video to 1/4 size for faster face recognition processing
+    small_frame = cv2.resize(frame, (0, 0), fx=0.25, fy=0.25)
+
+    # Convert the image from BGR color (which OpenCV uses) to RGB color (which face_recognition uses)
+    rgb_small_frame = np.ascontiguousarray(small_frame[:, :, ::-1])
 
     # 3. Detect Faces
-    face_locations = face_recognition.face_locations(rgb_frame)
-    face_encodings = face_recognition.face_encodings(rgb_frame, face_locations)
+    # Find all the faces and face encodings in the current frame of video
+    face_locations = face_recognition.face_locations(rgb_small_frame)
+    face_encodings = face_recognition.face_encodings(rgb_small_frame, face_locations)
 
-    print(f"DEBUG: Found {len(face_locations)} faces. Locations: {face_locations}") # User Debug Log
+    print(f"DEBUG: Found {len(face_locations)} faces.") 
 
     detected_users = []
 
     for (top, right, bottom, left), face_encoding in zip(face_locations, face_encodings):
-        # No scaling needed
+        # Scale back up face locations since the frame we detected in was scaled to 1/4 size
+        top *= 4
+        right *= 4
+        bottom *= 4
+        left *= 4
+        
         box = [top, right, bottom, left]
         
         # Check if we know any faces at all
         if not known_face_ids_cache:
-            detected_users.append({'name': "Unknown", 'distance': 1.0, 'box': box})
+            detected_users.append({'name': "Unknown", 'distance': 1.0, 'box': box, 'action': None})
             continue
 
         # Compare with all known faces
-        # tolerance=0.5 is standard, but we'll use distance for finer control
         face_distances = face_recognition.face_distance(known_face_ids_cache, face_encoding)
         
         best_match_index = np.argmin(face_distances)
@@ -114,14 +123,14 @@ def process_frame():
                     update_dynamic_learning(user.id, face_encoding)
                 
                 # --- Log Attendance ---
-                log_attendance_if_needed(user)
+                result = log_attendance_if_needed(user)
 
-                detected_users.append({'name': detected_name, 'distance': float(min_distance), 'box': box})
+                detected_users.append({'name': detected_name, 'distance': float(min_distance), 'box': box, 'action': result['action'], 'attendance_status': result['status']})
             else:
                  # Orphaned encoding
-                 detected_users.append({'name': "Unknown", 'distance': float(min_distance), 'box': box})
+                 detected_users.append({'name': "Unknown", 'distance': float(min_distance), 'box': box, 'action': None})
         else:
-            detected_users.append({'name': "Unknown", 'distance': float(min_distance), 'box': box})
+            detected_users.append({'name': "Unknown", 'distance': float(min_distance), 'box': box, 'action': None})
 
     return jsonify(status="success", faces=detected_users)
 
@@ -151,17 +160,91 @@ def update_dynamic_learning(user_id, new_encoding):
     # console debug
     print(f"Dynamic Learning: Updated face model for User ID {user_id}")
 
+def _get_setting(key, default):
+    """Helper to read a setting value as (hour, minute) tuple."""
+    s = Settings.query.filter_by(key=key).first()
+    time_str = s.value if s else default
+    h, m = map(int, time_str.split(':'))
+    return h, m
+
+def _time_before(now, hour, minute):
+    """True if now is strictly before hour:minute."""
+    return now.hour < hour or (now.hour == hour and now.minute < minute)
+
+def _time_after_or_eq(now, hour, minute):
+    """True if now is at or after hour:minute."""
+    return now.hour > hour or (now.hour == hour and now.minute >= minute)
+
 def log_attendance_if_needed(user):
+    """
+    Check-in logic (morning):
+      Before college_start     → 'On Time'
+      college_start – grace_end → 'Grace Period'
+      After grace_end           → 'Late'
+
+    Check-out logic (evening):
+      Before college_end  → 'Left Early'
+      college_end – extended_end → 'On Time'
+      After extended_end  → 'Extended'
+
+    Returns dict: { 'action': str, 'status': str }
+    """
     today = date.today()
-    # Check if already logged today
+    
+    # Check if today is a non-working holiday
+    holiday = Holiday.query.filter_by(date=today).first()
+    if holiday and not holiday.is_working_day:
+        return {'action': 'holiday', 'status': holiday.reason}
+    
     existing = Attendance.query.filter_by(user_id=user.id, date=today).first()
     
     if not existing:
+        # ── CHECK IN ──
         now = datetime.now()
-        # Simple logic: Late if after 9:30 AM
-        status = 'Late' if now.hour > 9 or (now.hour == 9 and now.minute > 30) else 'On Time'
         
-        new_record = Attendance(user_id=user.id, date=today, status=status)
+        cs_h, cs_m = _get_setting('college_start', '09:30')
+        ge_h, ge_m = _get_setting('grace_end', '09:45')
+        
+        if _time_before(now, cs_h, cs_m):
+            status = 'On Time'
+        elif _time_before(now, ge_h, ge_m):
+            status = 'Grace Period'
+        else:
+            status = 'Late'
+        
+        new_record = Attendance(user_id=user.id, date=today, timestamp=now, status=status)
         db.session.add(new_record)
         db.session.commit()
-        print(f"Attendance Logged: {user.name} - {status}")
+        print(f"Attendance: {user.name} CHECK IN - {status}")
+        return {'action': 'checked_in', 'status': status}
+    
+    elif existing.check_out is None:
+        # ── CHECK OUT ──
+        now = datetime.now()
+        
+        # Read configurable minimum gap (default 30 minutes)
+        gap_setting = Settings.query.filter_by(key='min_checkout_gap').first()
+        min_gap_minutes = int(gap_setting.value) if gap_setting else 30
+        elapsed = (now - existing.timestamp).total_seconds() / 60
+        if elapsed < min_gap_minutes:
+            return {'action': 'already_checked_in', 'status': existing.status}
+        
+        ce_h, ce_m = _get_setting('college_end', '16:10')
+        ee_h, ee_m = _get_setting('extended_end', '17:00')
+        
+        if _time_before(now, ce_h, ce_m):
+            co_status = 'Left Early'
+        elif _time_before(now, ee_h, ee_m) or (now.hour == ee_h and now.minute == ee_m):
+            co_status = 'On Time'
+        else:
+            co_status = 'Extended'
+        
+        existing.check_out = now
+        existing.check_out_status = co_status
+        db.session.commit()
+        print(f"Attendance: {user.name} CHECK OUT - {co_status}")
+        return {'action': 'checked_out', 'status': co_status}
+    
+    else:
+        # Already done for today
+        return {'action': 'already_done', 'status': existing.status}
